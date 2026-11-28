@@ -35,6 +35,15 @@
           "en": "I am finding the narrative in this fourth part a little confusing, particularly when it comes to keeping track of the characters."
         }
       }
-    ]
+    ],
+    "cover": {
+      "src": "https://ciadasletras.vtexassets.com/arquivos/ids/185965/cdl-9788535916485.jpg?v=639192109976600000",
+      "fallback": "https://books.google.com/books/content?id=NTaeSQAACAAJ&printsec=frontcover&img=1&zoom=1",
+      "isbn": "9788535916485",
+      "alt": {
+        "pt": "Capa da edição brasileira de 2666, de Roberto Bolaño",
+        "en": "Cover of the Brazilian edition of 2666 by Roberto Bolaño"
+      }
+    }
   }
 ]
