@@ -1,0 +1,40 @@
+[
+  {
+    "id": "roberto-bolano-2666",
+    "title": {
+      "pt": "2666",
+      "en": "2666"
+    },
+    "originalTitle": "2666",
+    "author": "Roberto Bolaño",
+    "originalYear": 2004,
+    "originalLanguage": "es",
+    "status": "reading",
+    "startedAt": null,
+    "recordedAt": "2026-11-28",
+    "finishedAt": null,
+    "progress": {
+      "pt": "A parte dos crimes (quarta parte)",
+      "en": "The Part About the Crimes (Part Four)"
+    },
+    "links": {
+      "pt": "https://www.companhiadasletras.com.br/livro/9788535916485/2666",
+      "en": "https://us.macmillan.com/books/9780312429218/2666/"
+    },
+    "rating": null,
+    "review": null,
+    "notes": [
+      {
+        "date": "2026-11-28",
+        "position": {
+          "pt": "A parte dos crimes",
+          "en": "The Part About the Crimes"
+        },
+        "text": {
+          "pt": "Nesta quarta parte, estou achando a narrativa um pouco confusa, sobretudo para acompanhar os personagens.",
+          "en": "I am finding the narrative in this fourth part a little confusing, particularly when it comes to keeping track of the characters."
+        }
+      }
+    ]
+  }
+]
