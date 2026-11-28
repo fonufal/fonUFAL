@@ -896,7 +896,10 @@
     "categoryLabel": "Estudante",
     "subRole": "Graduação",
     "bio": "Graduando em Letras–Francês na UFAL. Integra o projeto SÍNTESE/USP, dedicado à anotação e avaliação de fala natural e sintetizada.",
-    "photo": "",
-    "links": {}
+    "photo": "/team/murillo-de-pontes-silva.jpg",
+    "links": {
+      "lattes": "https://lattes.cnpq.br/4176707394823955",
+      "orcid": "https://orcid.org/0009-0009-6367-2457"
+    }
   }
 ]
