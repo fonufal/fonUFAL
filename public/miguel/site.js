@@ -5,18 +5,32 @@
   const menuButton = document.querySelector('.menu-button');
   const mobileNav = document.querySelector('.mobile-nav');
   if (menuButton && mobileNav) {
-    menuButton.addEventListener('click', () => {
-      const open = mobileNav.classList.toggle('open');
-      menuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+    mobileNav.id ||= 'mobile-nav';
+    menuButton.setAttribute('aria-controls', mobileNav.id);
+    const media = matchMedia('(max-width:1100px)');
+    const background = [...document.querySelectorAll('main,footer')];
+    function setMenu(open, restore=false) {
+      mobileNav.classList.toggle('open', open);
+      menuButton.setAttribute('aria-expanded', String(open));
       menuButton.setAttribute('aria-label', open ? menuLabels.close : menuLabels.open);
       document.body.style.overflow = open ? 'hidden' : '';
+      background.forEach(el => { el.inert = open; });
+      if(open) mobileNav.querySelector('a')?.focus({preventScroll:true});
+      else if(restore) menuButton.focus({preventScroll:true});
+    }
+    menuButton.addEventListener('click',()=>setMenu(!mobileNav.classList.contains('open'),true));
+    mobileNav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
+    document.addEventListener('keydown',e=>{
+      if(!mobileNav.classList.contains('open'))return;
+      if(e.key==='Escape'){e.preventDefault();setMenu(false,true)}
+      if(e.key==='Tab'){
+        const items=[menuButton,...mobileNav.querySelectorAll('a')],first=items[0],last=items[items.length-1];
+        if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+        else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+      }
     });
-    mobileNav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
-      mobileNav.classList.remove('open');
-      menuButton.setAttribute('aria-expanded', 'false');
-      menuButton.setAttribute('aria-label', menuLabels.open);
-      document.body.style.overflow = '';
-    }));
+    const resize=()=>{if(!media.matches)setMenu(false)};
+    if(media.addEventListener)media.addEventListener('change',resize);else media.addListener(resize);
   }
 
   function rng(seed) {
