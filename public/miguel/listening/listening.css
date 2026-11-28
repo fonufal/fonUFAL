@@ -23,3 +23,5 @@
  .listening .track{grid-template-columns:72px minmax(0,1fr);column-gap:10px}
  .listening .track>.cover{width:72px;height:72px}
 }
+
+.listening .review-kind{display:block;font-size:.68rem;letter-spacing:.07em;text-transform:uppercase;opacity:.72;margin:0 0 .3rem}.listening .track-copy .album-review{margin:.25rem 0}.listening .track-copy .review-text{font-size:.85rem}

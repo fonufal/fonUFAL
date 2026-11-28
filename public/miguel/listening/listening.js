@@ -2,7 +2,7 @@ const en=new URLSearchParams(location.search).get("lang")==="en";
 const t=(pt,enText)=>en?enText:pt;
 const $=id=>document.getElementById(id);
 document.documentElement.lang=en?"en":"pt-BR"; document.title=t("Ouvindo","Listening")+" — Miguel Oliveira Jr.";
-const labels={"eyebrow":["ARQUIVO PESSOAL / MÚSICA","PERSONAL ARCHIVE / MUSIC"],"page-title":["Ouvindo","Listening"],"intro":["Um registro da minha atividade musical.","A record of my listening activity."],"now-title":["Última reprodução","Last played"],"recent-title":["Álbuns recentes","Recent albums"],"reviews-title":["Minhas avaliações","My reviews"],"reviews-note":["Avaliações pessoais em escala de 0,5 a 5.","Personal ratings on a 0.5–5 scale."],"history-title":["Histórico de audição","Listening history"],"history-note":["Faixas confirmadas pelo Plex ou estimadas a partir dos eventos de reprodução; não são álbuns completos.","Tracks confirmed by Plex or estimated from playback events; not complete albums."],"prev":["Anterior","Previous"],"next":["Próxima","Next"],"about":["Pessoal","Personal"],"watching":["Vendo","Watching"],"source":["Fonte: Plex / Plexamp","Source: Plex / Plexamp"]};
+const labels={"eyebrow":["ARQUIVO PESSOAL / MÚSICA","PERSONAL ARCHIVE / MUSIC"],"page-title":["Ouvindo","Listening"],"intro":["Um registro da minha atividade musical.","A record of my listening activity."],"now-title":["Última reprodução","Last played"],"recent-title":["Álbuns recentes","Recent albums"],"reviews-title":["Minhas avaliações","My reviews"],"reviews-note":["Avaliações de álbuns e faixas, em escala de 0,5 a 5.","Album and track reviews on a 0.5–5 scale."],"history-title":["Histórico de audição","Listening history"],"history-note":["Faixas confirmadas pelo Plex ou estimadas a partir dos eventos de reprodução; não são álbuns completos.","Tracks confirmed by Plex or estimated from playback events; not complete albums."],"prev":["Anterior","Previous"],"next":["Próxima","Next"],"about":["Pessoal","Personal"],"watching":["Vendo","Watching"],"source":["Fonte: Plex / Plexamp","Source: Plex / Plexamp"]};
 for(const [id,v] of Object.entries(labels)) $(id).textContent=t(...v);
 $("home").href=en?"../en/index.html":"../index.html"; $("about").href=en?"../en/personal.html":"../personal.html"; $("watching").href=en?"../cinema/?lang=en":"../cinema/"; $("language").href=en?"./":"?lang=en"; $("language").textContent=en?"PT":"EN"; $("language").lang=en?"pt-BR":"en"; $("language").hreflang=$("language").lang;
 let base,offset=0,nextOffset=null,busy=false,lastFresh=0,reviews=[],reviewArtwork=new Map(),reviewRenderKey=null,latestFeed=null,featureKey=null;
@@ -18,15 +18,18 @@ function historyDate(s){
 }
 function albumKey(r){const norm=s=>String(s||"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();return JSON.stringify([norm(r.artist),norm(r.album)])}
 function validReviews(data){
- if(data?.version!==1||!Array.isArray(data.reviews))throw Error("Invalid review file");
+ if(![1,2].includes(data?.version)||!Array.isArray(data.reviews))throw Error("Invalid review file");
  const ids=new Set();
  return data.reviews.map(r=>{
   if(!r||typeof r.id!=="string"||!r.id.trim()||ids.has(r.id)||typeof r.artist!=="string"||!r.artist.trim()||typeof r.album!=="string"||!r.album.trim()||!(r.year===null||Number.isInteger(r.year)&&r.year>=1000&&r.year<=9999)||!(r.rating===null||Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=10)||typeof r.reviewPt!=="string"||typeof r.reviewEn!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.reviewedOn)||!Number.isFinite(Date.parse(r.reviewedOn))||(!r.reviewPt.trim())!==(!r.reviewEn.trim())||(r.rating===null&&!r.reviewPt.trim())||(r.cover!==undefined&&!/^\/cover\/[a-f0-9]{64}$/.test(r.cover)))throw Error("Invalid album review");
-  ids.add(r.id);return r;
+  const kind=r.kind||"album";
+  if(!["album","track"].includes(kind)||(kind==="track"&&(typeof r.track!=="string"||!r.track.trim()))||(kind==="album"&&r.track!==undefined))throw Error("Invalid review scope");
+  ids.add(r.id);return {...r,kind};
  });
 }
-function reviewFor(item,items=reviews){
- const candidates=items.filter(r=>albumKey(r)===albumKey(item));
+function reviewFor(item,items=reviews,kind="album"){
+ const norm=s=>String(s||"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+ const candidates=items.filter(r=>(r.kind||"album")===kind&&albumKey(r)===albumKey(item)&&(kind==="album"||norm(r.track)===norm(item.track)));
  const exact=item.year!=null?candidates.filter(r=>r.year===item.year):[];
  if(exact.length===1)return exact[0];
  if(exact.length>1)return null;
@@ -45,20 +48,20 @@ function reviewNode(r,compact=false){
  const text=en?r.reviewEn:r.reviewPt,wrap=element("div","album-review"),score=ratingNode(r);
  if(score)wrap.append(score);
  if(text){
-  if(compact){const d=element("details","review-details");d.append(element("summary",null,t("Minha avaliação","My review")),element("p","review-text",text));wrap.append(d);}
+  if(compact){const d=element("details","review-details");d.append(element("summary",null,r.kind==="track"?t("Minha avaliação da faixa","My track review"):t("Minha avaliação do álbum","My album review")),element("p","review-text",text));wrap.append(d);}
   else wrap.append(element("p","review-text",text));
  }
  return wrap.childNodes.length?wrap:null;
 }
-function rememberArtwork(rows){for(const x of rows){if(!x.cover||!/^\/cover\/[a-f0-9]{64}$/.test(x.cover))continue;const r=reviewFor(x);if(r)reviewArtwork.set(r.id,x.cover);}}
+function rememberArtwork(rows){for(const x of rows){if(!x.cover||!/^\/cover\/[a-f0-9]{64}$/.test(x.cover))continue;for(const kind of ["album","track"]){const r=reviewFor(x,reviews,kind);if(r)reviewArtwork.set(r.id,x.cover);}}}
 function renderReviews(){
  const wrap=$("reviews"),key=JSON.stringify([reviews,[...reviewArtwork.entries()],Boolean(base)]);
  if(reviewRenderKey===key)return;reviewRenderKey=key;wrap.replaceChildren();
- if(!reviews.length){empty("reviews","Nenhum álbum avaliado ainda.","No album reviews yet.");return;}
+ if(!reviews.length){empty("reviews","Nenhuma avaliação registrada.","No reviews recorded yet.");return;}
  for(const r of [...reviews].sort((a,b)=>b.reviewedOn.localeCompare(a.reviewedOn)||a.album.localeCompare(b.album))){
   const article=element("article","review-record"),image={...r,cover:r.cover||reviewArtwork.get(r.id)};
   article.append(cover(image));const c=element("div","review-copy");
-  c.append(element("h3",null,r.album),element("small","review-meta",[r.artist,r.year].filter(Boolean).join(" · ")));
+  c.append(element("small","review-kind",r.kind==="track"?t("Faixa","Track"):t("Álbum","Album")),element("h3",null,r.kind==="track"?r.track:r.album),element("small","review-meta",[r.artist,r.kind==="track"?r.album:null,r.year].filter(Boolean).join(" · ")));
   const node=reviewNode(r);if(node)c.append(node);
   const stamp=element("time","review-date",new Intl.DateTimeFormat(en?"en-GB":"pt-BR",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(r.reviewedOn+"T00:00:00Z")));stamp.dateTime=r.reviewedOn;c.append(stamp);article.append(c);wrap.append(article);
  }
@@ -110,13 +113,13 @@ function renderFeature(data,unavailable=false){
   const stamp=element("time","feature-date",featureDate(item.playedAt));stamp.dateTime=item.playedAt;c.append(stamp);
   if(item.source==="inferred")c.append(element("small","feature-estimated",t("Audição estimada","Estimated listen")));
  }
- const evaluation=reviewNode(reviewFor(item),true);if(evaluation)c.append(evaluation);r.append(c);container.append(r);
+ for(const kind of ["track","album"]){const review=reviewFor(item,reviews,kind),evaluation=reviewNode(review,true);if(evaluation){evaluation.prepend(element("small","review-kind",kind==="track"?t("Avaliação da faixa","Track rating"):t("Avaliação do álbum","Album rating")));c.append(evaluation);}}r.append(c);container.append(r);
 }
 function renderRecent(data){
  const albums=$("albums");albums.replaceChildren();const seen=new Set();for(const item of data.history){if(!item.album)continue;const key=albumKey(item);if(seen.has(key))continue;seen.add(key);const a=element("article","album");a.append(cover(item));const c=element("div","album-copy");c.append(element("strong",null,item.album),element("small",null,[item.artist,item.year].filter(Boolean).join(" · ")));const rating=ratingNode(reviewFor(item));if(rating)c.append(rating);a.append(c);albums.append(a)}
  if(!seen.size)empty("albums","Nenhum álbum registrado.","No albums recorded.");
 }
-function renderHistory(data){const h=$("history");h.replaceChildren();for(const item of data.history){const r=element("div","track");r.append(cover(item));const c=element("div","track-copy");c.append(element("strong",null,item.track||t("Faixa não identificada","Unknown track")),element("small",null,[item.artist,item.album].filter(Boolean).join(" · ")));const links=trackLinks(item);if(links)c.append(links);if(item.source==="inferred")c.append(element("small",null,t("Audição estimada","Estimated listen")));r.append(c);const time=element("time","track-date",historyDate(item.playedAt));if(item.playedAt)time.dateTime=item.playedAt;r.append(time);h.append(r)}if(!data.history.length)empty("history","Nenhuma faixa registrada.","No tracks recorded.");nextOffset=data.nextOffset;$("prev").disabled=offset===0;$("next").disabled=nextOffset===null;$("page-number").textContent=t("Página ","Page ")+(Math.floor(offset/30)+1)}
+function renderHistory(data){const h=$("history");h.replaceChildren();for(const item of data.history){const r=element("div","track");r.append(cover(item));const c=element("div","track-copy");c.append(element("strong",null,item.track||t("Faixa não identificada","Unknown track")),element("small",null,[item.artist,item.album].filter(Boolean).join(" · ")));const links=trackLinks(item);if(links)c.append(links);const evaluation=reviewNode(reviewFor(item,reviews,"track"),true);if(evaluation)c.append(evaluation);if(item.source==="inferred")c.append(element("small",null,t("Audição estimada","Estimated listen")));r.append(c);const time=element("time","track-date",historyDate(item.playedAt));if(item.playedAt)time.dateTime=item.playedAt;r.append(time);h.append(r)}if(!data.history.length)empty("history","Nenhuma faixa registrada.","No tracks recorded.");nextOffset=data.nextOffset;$("prev").disabled=offset===0;$("next").disabled=nextOffset===null;$("page-number").textContent=t("Página ","Page ")+(Math.floor(offset/30)+1)}
 async function get(n){const u=new URL("/api",base);u.searchParams.set("offset",n);const r=await fetch(u,{cache:"no-store",signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();const d=await r.json();if(d.version!==1||!Array.isArray(d.history)||!Number.isFinite(Date.parse(d.checkedAt)))throw Error();return d}
 async function refresh(){if(busy||!base)return;busy=true;try{const d=await get(0);lastFresh=Date.parse(d.checkedAt);latestFeed=d;rememberArtwork([...(Array.isArray(d.now)?d.now:[]),...d.history]);renderReviews();renderFeature(d);renderRecent(d);if(offset===0)renderHistory(d);$("status").textContent=t("Registro consultado: ","Feed checked: ")+date(d.checkedAt)}catch{empty("status","Plex temporariamente indisponível.","Plex temporarily unavailable.");renderFeature(latestFeed,true)}finally{busy=false}}
 async function go(n){if(busy||n<0)return;busy=true;try{const d=await get(n);offset=n;rememberArtwork(d.history);renderReviews();renderHistory(d)}catch{empty("status","Não foi possível carregar esta página.","Could not load this page.")}finally{busy=false}}

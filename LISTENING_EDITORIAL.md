@@ -1,15 +1,15 @@
 # OUVINDO / LISTENING — protocolo editorial
 
-Fonte canônica: `public/miguel/listening/reviews.json`, branch `main` do repositório fonufal/fonUFAL. Histórico de audição (Plex/Cloudflare) independente das avaliações manuais. Não alterar Worker, D1, webhooks ou histórico para publicar uma avaliação.
+Fonte canônica: `public/miguel/listening/reviews.json`, branch `main` do repositório fonufal/fonUFAL. Histórico de audição (Plex/Cloudflare) independente das avaliações manuais. Não alterar Worker, D1, webhooks ou histórico para publicar uma avaliação. A sincronização de notas com Plex usa fila privada independente.
 
 ## Ao receber impressões e avaliações do proprietário
 
-- Identificar o álbum, artista e ano da edição quando disponível; usar histórico do Plex e fontes confiáveis se houver dúvida. Não confundir faixa com álbum. Não inventar identificadores, datas, anos ou dados ausentes.
+- Identificar se a avaliação é de faixa ou álbum, o título, o artista, o álbum e o ano da edição quando disponível; usar histórico do Plex e fontes confiáveis se houver dúvida. Não confundir faixa com álbum. Não inventar identificadores, datas, anos ou dados ausentes.
 - Revisar todo texto ditado, mantendo conteúdo, voz autoral, intensidade dos juízos e língua de origem. Corrigir fluidez, redundância e propriedade estilística; não acrescentar opinião ou fatos que não foram expressos. Preparar tradução fiel PT/EN para a página bilíngue.
 - Sugerir uma nota em escala 0,5–5, em passos de 0,5, fundamentada nos comentários do proprietário. A nota interna é inteira de 1 a 10 (dividida por dois na interface). Não usar notas de críticos/público como nota do proprietário. Se ele informar nota explícita, preservá-la. Apresentar texto e nota sugerida para aprovação antes de publicar; pedido de publicação de avaliação já aprovada dispensa nova aprovação.
-- Após autorização de publicação, recuperar a versão atual do JSON, localizar avaliação existente por artista/título/ano, atualizar o registro correspondente preservando seu id; não apagar avaliações de outros álbuns. Se edições homônimas forem ambíguas, confirmar. Se não houver nota, rating pode ser null; se houver só nota, reviewPt e reviewEn são vazios. Nenhum registro fictício.
+- Após autorização de publicação, recuperar a versão atual do JSON, localizar avaliação existente por tipo/artista/álbum/ano e título da faixa (quando aplicável), atualizar o registro correspondente preservando seu id; não apagar avaliações de outros álbuns. Se edições homônimas forem ambíguas, confirmar. Se não houver nota, rating pode ser null; se houver só nota, reviewPt e reviewEn são vazios. Nenhum registro fictício.
 - Usar reviewedOn como a data de avaliação, não como data de audição. Usar ano null quando desconhecido. IDs estáveis em slug, únicos; não incluir credenciais, dados privados ou URLs locais. Campo cover opcional, exclusivamente caminho validado /cover/ seguido do hash SHA-256 de 64 caracteres hexadecimais retornado pelo Worker.
-- Publicar em main com a conexão GitHub fonufal, validar JSON e conferir deploy GitHub Pages. Relatar status efetivo e fornecer o link. Não afirmar que a avaliação foi registrada no Plex: este fluxo publica apenas no site pessoal.
+- Publicar em main com a conexão GitHub fonufal, validar JSON e conferir deploy GitHub Pages. Relatar status efetivo e fornecer o link. Após aprovação e quando houver nota e pedido de sincronização, seguir o protocolo PLEX_RATINGS.md no repositório privado fonufal/cinema-arquivo-privado. Criar solicitação privada separada e verificar recibo; não afirmar gravação no Plex sem confirmação. Nunca enviar a resenha textual ao Plex nem alterar metadados discográficos.
 
 ## Esquema
 
@@ -18,3 +18,6 @@ Fonte canônica: `public/miguel/listening/reviews.json`, branch `main` do reposi
 ```
 
 O exemplo é apenas ilustrativo, nunca publicar como conteúdo. A interface mostra cinco círculos (mesma escala de VENDO), avaliação junto ao álbum quando encontrada e catálogo independente de avaliações. O histórico sem nota permanece sem nota. A ausência do ano nos registros antigos permite correspondência apenas quando não houver ambiguidade entre avaliações.
+
+## Versão 2 — faixas e álbuns
+`version: 2`; cada avaliação inclui `kind: "album"` ou `kind: "track"`. Para faixa, incluir `track` com o título exato e manter `album` com o título do álbum. Registros v1 são tratados como álbum. Uma avaliação de faixa nunca se torna nota de álbum, nem vice-versa. Usar a mesma escala e regras de aprovação. A nota é pessoal, não agregada.
