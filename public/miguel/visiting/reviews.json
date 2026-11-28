@@ -1,0 +1,308 @@
+[
+  {
+    "id": "aki-perto",
+    "name": "Aki Perto Restaurante e Petiscaria",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": "2026-11-21",
+    "dateType": "visit",
+    "rating": null,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Aki%20Perto%20Restaurante%20e%20Petiscaria%2C%20Rua%20Escritor%20Ant%C3%B4nio%20Saturnino%20de%20Mendon%C3%A7a%20J%C3%BAnior%2C%20126%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "Excelente experiência. O acarajé individual e a rabada para duas pessoas estavam muito saborosos, e a rabada era muito bem servida. As pimentas da casa são ótimas. O atendimento foi muito simpático e o custo-benefício, muito bom. Achei o salão um pouco quente, mesmo com o ar-condicionado ligado, e a música poderia ser mais discreta e variada. É um restaurante com um cardápio que dá vontade de voltar para explorar.",
+      "en": "An excellent experience. The individual acarajé and the oxtail for two were delicious, and the oxtail was generously portioned. The house hot sauces were excellent. Service was very friendly and the meal was good value. The dining room was a little warm despite the air conditioning, and the music could have been quieter and more varied. I would like to return to explore the menu."
+    }
+  },
+  {
+    "id": "yume-cakes",
+    "name": "Yume Cakes",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "cafe",
+    "date": "2026-11-21",
+    "dateType": "visit",
+    "rating": null,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Yume%20Cakes%2C%20Avenida%20Luiz%20Ramalho%20de%20Castro%2C%20525%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "O ambiente é muito simpático e o atendimento gentil. Gostei da apresentação dos pedidos, sobretudo da maneira como servem o café. Pedi uma torta banoffee, que estava muito gostosa. Minha única ressalva é o preço, um pouco elevado. Apesar da qualidade e do cuidado na apresentação, não considero o custo-benefício excelente.",
+      "en": "A charming setting and friendly service. I liked the presentation, particularly the way coffee was served. The banoffee pie was delicious. My only reservation is the somewhat high price. Despite the quality and care in presentation, I would not call it excellent value."
+    }
+  },
+  {
+    "id": "rdv-roasters",
+    "name": "RDV Roasters",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "cafe",
+    "date": "2026-11-21",
+    "dateType": "report",
+    "rating": null,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=RDV%20Roasters%2C%20Travessa%20Alfredo%20Oiticica%2C%2022%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "Uma boa cafeteria, mas achei os preços bastante elevados.",
+      "en": "A good coffee shop, but I found the prices quite high."
+    }
+  },
+  {
+    "id": "padaria-cabo-branco",
+    "name": "Padaria Cabo Branco",
+    "city": "João Pessoa, PB",
+    "country": "Brasil",
+    "category": "bakery",
+    "date": "2026-10-20",
+    "dateType": "report",
+    "rating": null,
+    "mapsUrl": "https://maps.app.goo.gl/Cd5tahuiyMwCtxaE7?g_st=ic",
+    "mapsType": "original",
+    "identity": "identified",
+    "review": {
+      "pt": "Fui tomar café da manhã e tive uma experiência bastante ruim. O ambiente me pareceu pouco limpo e havia moscas voando sobre os alimentos expostos. As opções eram pouco interessantes: pães frios e muito gordurosos, bolos duros e café mal preparado, sem possibilidade de repetir. O atendimento também foi pouco simpático. Não voltaria e não recomendo.",
+      "en": "I went for breakfast and had a very poor experience. The place did not look particularly clean, and there were flies around the exposed food. The options were unappealing: cold, excessively greasy bread, hard cakes and poorly prepared coffee, with no refills. Service was unfriendly. I would not return or recommend it."
+    }
+  },
+  {
+    "id": "bar-do-cuscuz",
+    "name": "Bar do Cuscuz",
+    "city": "João Pessoa, PB",
+    "country": "Brasil",
+    "category": "bar",
+    "date": "2026-10-20",
+    "dateType": "report",
+    "rating": null,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Bar%20do%20Cuscuz%2C%20Av.%20Cabo%20Branco%2C%203056%2C%20Jo%C3%A3o%20Pessoa%2C%20PB%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "Um lugar conhecido em João Pessoa, mas que me pareceu um restaurante convencional, com decoração genérica e seleção musical pouco interessante. A caipirinha demorou tanto que precisei procurar o gerente, que a trouxe pessoalmente; a porção era pequena. Quando perguntei ao garçom se a cachaça era a melhor da Paraíba, respondeu que era a única que tinham. O bolinho de bacalhau chegou frio e sem graça, e a linguiça era pequena e pouco saborosa. Os pratos principais estavam relativamente bons, e o chope, gelado e a preço justo. No conjunto, uma experiência pouco memorável.",
+      "en": "A well-known place in João Pessoa, but it struck me as a conventional restaurant with generic décor and uninteresting music. The caipirinha took so long that I had to speak to the manager, who brought it himself; the serving was small. When I asked whether their cachaça was the best in Paraíba, the waiter said it was the only one they had. The cod fritter was cold and bland, and the sausage was small and unremarkable. The mains were fairly good, and the draft beer was cold and fairly priced. Overall, not a memorable experience."
+    }
+  },
+  {
+    "id": "panela-alagoana",
+    "name": "Restaurante Panela Alagoana",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": "2026-10-18",
+    "dateType": "visit",
+    "rating": null,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Restaurante%20Panela%20Alagoana%2C%20Av.%20Empres%C3%A1rio%20Carlos%20da%20Silva%20Nogueira%2C%20500%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "O grande destaque foi o atendimento: muito simpático, atencioso e rápido. A cerveja estava gelada e a pimentinha caseira era suave e gostosa. A casquinha de siri estava boa, embora eu prefira a da Massagueirinha, também mais farta. Dividimos um prato individual de camarão empanado, mas achei que, embora grande para uma pessoa, não era necessariamente suficiente para duas. O arroz era comum, a batata frita parecia congelada e o camarão tinha empanamento demais. Saí com uma impressão melhor do atendimento do que da comida.",
+      "en": "The highlight was the very friendly, attentive and prompt service. The beer was cold and the mild homemade hot sauce was delicious. The crab shell appetizer was good, although I prefer the more generous and tastier one at Massagueirinha. We shared an individual breaded shrimp dish; it was large for one, but not necessarily enough for two. The rice was ordinary, the fries seemed frozen, and there was too much breading on the shrimp. Service impressed me more than the food."
+    }
+  },
+  {
+    "id": "le-croa",
+    "name": "Lê Croá Café e Viennoiserie",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "cafe",
+    "date": "2026-10-18",
+    "dateType": "visit",
+    "rating": null,
+    "mapsUrl": "https://maps.app.goo.gl/RorVajWuYdu7HWVcA?g_st=ic",
+    "mapsType": "original",
+    "identity": "probable",
+    "review": {
+      "pt": "Fui com expectativas altas, mas achei a experiência abaixo do que as avaliações e a apresentação da casa sugerem. O ambiente é relativamente confortável e as louças são interessantes, embora a proposta me pareça um pouco ostentosa. Os dois espressos tinham pouca cremosidade, corpo ralo e sabor sem destaque. A tartelette macchiato tinha creme excessivamente gorduroso e pouco interessante. A preparação folhada com caramelo salgado também decepcionou. Paguei quase R$100 por dois cafés e dois doces. A qualidade não justificou o valor.",
+      "en": "I had high expectations, but the experience fell short of the reviews and the presentation. The setting was reasonably comfortable and the tableware interesting, though the concept felt a little showy. Both espressos lacked body and crema and tasted unremarkable. The macchiato tartlet was overly rich and lacked distinctive flavor. The flaky pastry with salted caramel was also disappointing. I paid nearly R$100 for two coffees and two pastries; the quality did not justify the price."
+    }
+  },
+  {
+    "id": "aconchego",
+    "name": "Restaurante Aconchego de Ponta Verde",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": "2026-10-16",
+    "dateType": "report",
+    "rating": null,
+    "mapsUrl": "https://maps.app.goo.gl/WcfHFueB1EocWPWw7?g_st=iw",
+    "mapsType": "original",
+    "identity": "identified",
+    "review": {
+      "pt": "Restaurante simples de pratos feitos, com pequena área externa e salão climatizado. A comida é saborosa, caseira, e o atendimento rápido, embora pouco simpático. Paguei R$30. Achei as porções de peixe e feijão preto pequenas, em contraste com a grande quantidade de arroz. A salada era pouco variada, basicamente folhas, tomate e cebola; o purê de batata era o único acompanhamento desse tipo. Por esse valor, um self-service permite montar uma refeição mais variada e equilibrada. Uma opção razoável para um almoço rápido e caseiro.",
+      "en": "A simple set-meal restaurant with a small outdoor area and air-conditioned dining room. The food was tasty and homestyle, and service was quick if not especially friendly. I paid R$30. The fish and black beans seemed small in contrast to the generous rice portion. The salad consisted mainly of greens, tomato and onion; mashed potatoes were the only other such side. For the same price, a buffet offers more variety and balance. A reasonable option for a quick homestyle lunch."
+    }
+  },
+  {
+    "id": "gol-smiles",
+    "name": "Sala VIP GOL Smiles",
+    "city": null,
+    "country": null,
+    "category": "lounge",
+    "date": "2026-10-12",
+    "dateType": "report",
+    "rating": null,
+    "mapsUrl": null,
+    "mapsType": null,
+    "identity": "unknown",
+    "review": {
+      "pt": "A oferta de comida era bastante limitada e, ao longo do dia, praticamente não variava. Achei os bolinhos de carne e a massa com molho de tomate muito ruins. A sala estava muito cheia e me pareceu mal conservada. Não recomendo.",
+      "en": "The food selection was very limited and scarcely changed throughout the day. I found the meatballs and pasta with tomato sauce very poor. The lounge was crowded and seemed poorly maintained. I would not recommend it."
+    }
+  },
+  {
+    "id": "oxe",
+    "name": "Ôxe Comidas Nordestinas",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": "2026-10-10",
+    "dateType": "visit",
+    "rating": null,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%C3%94xe%20Comidas%20Nordestinas%2C%20Rua%20Paulina%20Maria%20de%20Mendon%C3%A7a%2C%20141%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "Achei o espaço desarrumado e pouco cuidado. Na chegada, vi uma funcionária aplicando inseticida nas mesas e no chão, seguido de outro produto para disfarçar o cheiro. O atendimento pareceu desinteressado e demorou, apesar de inicialmente sermos os únicos clientes. A comida, contudo, estava muito saborosa. O queijo coalho frito era gostoso, embora a crosta fosse gordurosa. No baião de dois, a carne estava boa, mas o feijão um pouco seco. A cartola estava muito boa. Pela comida, vale a visita e eu voltaria, apesar das ressalvas.",
+      "en": "The space struck me as untidy and poorly maintained. On arrival, I saw an employee spraying insecticide on tables and the floor, followed by another product to mask the smell. Service seemed disengaged and slow, although we were initially the only customers. The food, however, was very tasty. The fried coalho cheese was good, despite the greasy crust. The meat in the baião de dois was good, but the beans were a little dry. The cartola dessert was very good. The food makes it worth visiting, and I would return despite my reservations."
+    }
+  },
+  {
+    "id": "bitaca",
+    "name": "Bitaca da Norte",
+    "city": "Brasília, DF",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": "2026-10-03",
+    "dateType": "visit",
+    "rating": null,
+    "mapsUrl": "https://maps.app.goo.gl/KjAzW7CJftaAPxG98?g_st=ic",
+    "mapsType": "original",
+    "identity": "identified",
+    "review": {
+      "pt": "Lugar descolado e interessante, com serviço simpático e jovial e boas opções de bebidas. Comi a buchada e gostei, embora viesse com uma porção exagerada de arroz, um pouco seco e sem graça. O preço me pareceu razoavelmente justo. A sobremesa não teve destaque. Fiquei com vontade de voltar para provar o carro-chefe da casa, à base de feijão.",
+      "en": "An interesting, laid-back place with friendly, lively service and good drinks. I enjoyed the buchada, although it came with an excessive portion of somewhat dry, bland rice. The price seemed reasonably fair. Dessert was unremarkable. I would like to return to try the house specialty based on beans."
+    }
+  },
+  {
+    "id": "bar-brasilia",
+    "name": "Restaurante-bar (nome a confirmar)",
+    "city": "Brasília, DF",
+    "country": "Brasil",
+    "category": "bar",
+    "date": "2026-10-03",
+    "dateType": "report",
+    "rating": null,
+    "mapsUrl": "https://maps.app.goo.gl/hLbRS9tdVK5nF3fh6?g_st=ic",
+    "mapsType": "original",
+    "identity": "unknown",
+    "review": {
+      "pt": "Fui numa sexta-feira à noite, durante a happy hour. O lugar estava muito cheio, barulhento e com música alta. O chope estava bem gelado e os pastéis vieram crocantes, frescos e relativamente saborosos. O serviço foi atencioso e rápido, e os preços da happy hour justos. No conjunto, achei um lugar bastante comum e pouco confortável.",
+      "en": "I went on a Friday evening during happy hour. It was very crowded and noisy, with loud music. The draft beer was cold and the pastries were crisp, fresh and fairly tasty. Service was attentive and quick, and happy-hour prices were fair. Overall, I found it quite ordinary and uncomfortable."
+    }
+  },
+  {
+    "id": "cantucci",
+    "name": "Cantucci Osteria Asa Norte",
+    "city": "Brasília, DF",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": "2026-09-30",
+    "dateType": "visit",
+    "rating": null,
+    "mapsUrl": "https://maps.app.goo.gl/Z3cKvV246iKwDFNJ8?g_st=ic",
+    "mapsType": "original",
+    "identity": "identified",
+    "review": {
+      "pt": "Pedi um prato executivo de cerca de R$60 e achei o custo-benefício ruim. Bife, arroz, feijão e batata frita eram bastante comuns, e a salada veio em quantidade mínima. A entrada anunciada como bruschetta era pão não torrado com creme e tomate confitado. A sobremesa, sorvete com frutas vermelhas, foi o melhor item, embora apenas razoável. O serviço foi atrapalhado, mas a comida saiu rapidamente. Não gostei da experiência.",
+      "en": "I ordered a set lunch for about R$60 and found it poor value. The steak, rice, beans and fries were ordinary, and the salad was tiny. The starter advertised as bruschetta was untoasted bread with cream and confit tomatoes. Dessert, ice cream with berries, was the best item, though merely adequate. Service was disorganized, but the food arrived quickly. I did not enjoy the experience."
+    }
+  },
+  {
+    "id": "farofina",
+    "name": "Restaurante Farofina",
+    "city": "Brasília, DF",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": "2026-09-29",
+    "dateType": "report",
+    "rating": null,
+    "mapsUrl": "https://maps.app.goo.gl/QpdA9TjXEDgAfexj7?g_st=ic",
+    "mapsType": "original",
+    "identity": "identified",
+    "review": {
+      "pt": "O restaurante é conveniente para quem está na região, mas achei os valores um pouco altos para a quantidade e a qualidade da comida. A comida é relativamente saborosa, porém trivial. O serviço pode ser demorado e desinteressado. No conjunto, o custo-benefício não me parece compensar.",
+      "en": "Convenient if you are in the area, but I found prices somewhat high for the quantity and quality of the food. The food is fairly tasty but ordinary. Service can be slow and disengaged. Overall, I do not think it offers good value."
+    }
+  },
+  {
+    "id": "cafe-sem-nome",
+    "name": "Loja de café (nome a confirmar)",
+    "city": null,
+    "country": null,
+    "category": "cafe",
+    "date": "2026-09-27",
+    "dateType": "visit",
+    "rating": null,
+    "mapsUrl": "https://maps.app.goo.gl/TmbE52JYqDxPV7nb8?g_st=ic",
+    "mapsType": "original",
+    "identity": "unknown",
+    "review": {
+      "pt": "O café vendido como espresso era ralo, preparado em máquina automática Nespresso, e achei o resultado muito ruim. O atendimento também foi pouco gentil.",
+      "en": "The coffee sold as espresso was watery, prepared with an automatic Nespresso machine, and I found it very poor. Service was not particularly friendly either."
+    }
+  },
+  {
+    "id": "basilico",
+    "name": "Basilico Ristorante Italiano",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": "2026-09-26",
+    "dateType": "visit",
+    "rating": null,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Basilico%20Ristorante%20Italiano%2C%20Jati%C3%BAca%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "A burrata estava excelente e foi o grande destaque. O trio de massas tinha massa caseira boa e molho saboroso, embora a porção fosse pequena e o resultado não especialmente memorável. O tiramisu foi o ponto mais fraco. O atendimento foi atencioso e educado. O ambiente é simples, com decoração um pouco caótica; estava quente na chegada e a música italiana um pouco alta. No geral, valeu a experiência.",
+      "en": "The burrata was excellent and the highlight of the meal. The pasta trio featured good homemade pasta and tasty sauce, although the portion was small and the result not particularly memorable. The tiramisu was the weakest item. Service was attentive and polite. The setting is simple, with rather chaotic décor; it was warm on arrival, and the Italian music a little loud. Overall, it was worth the visit."
+    }
+  },
+  {
+    "id": "casa-do-bife",
+    "name": "Casa do Bife",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": null,
+    "dateType": null,
+    "rating": null,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Casa%20do%20Bife%2C%20Aeroporto%20Internacional%20de%20Macei%C3%B3%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "Pedi o Bife da Casa por R$39. A fatia de carne era muito fina, mais passada do que eu desejava, com um leve sabor de queimado. A quantidade era adequada e a comida saiu relativamente rápido, mas o atendimento parecia descuidado e a operação desorganizada. Serve como almoço básico no aeroporto, por conveniência.",
+      "en": "I ordered the house steak for R$39. The slice was very thin, more well-done than I wanted and had a slightly burnt flavor. The quantity was adequate and the food arrived fairly quickly, but service seemed careless and disorganized. It works as a basic airport lunch when convenience is the priority."
+    }
+  },
+  {
+    "id": "massagueirinha",
+    "name": "Massagueirinha",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": null,
+    "dateType": null,
+    "rating": null,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Massagueirinha%2C%20Ponta%20Verde%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "Conheço há bastante tempo e já fui várias vezes. A comida é boa e interessante, e o atendimento muito bom. Acho os preços um pouco elevados para a proposta da casa. A casquinha de siri continua sendo minha preferida.",
+      "en": "I have known this restaurant for a long time and visited several times. The food is good and interesting, and the service very good. I find the prices somewhat high for what it offers. Its crab shell appetizer remains my favorite."
+    }
+  }
+]
