@@ -7,3 +7,5 @@ Fonte única: public/miguel/reading/books.json. As páginas PT/EN são estática
 - Não armazenar transcrições integrais de livros ou fotos de páginas.
 
 - Capas: registrar `cover.src` de fonte editorial ou bibliográfica associada à edição identificada, `cover.alt` em PT/EN e, quando disponível, ISBN e URL alternativa da mesma edição. Não presumir que a edição ilustrada seja necessariamente a lida. Usar proporções originais e omitir a imagem se não carregar.
+
+- Priorizar capas frontais planas, sem fundo, moldura, publicidade ou perspectiva 3D. Consultar Skoob para edições brasileiras e Open Library Covers API pelo ISBN para outras edições, verificando visualmente a imagem antes de publicar. Evitar fallback não verificado.
