@@ -888,5 +888,15 @@
       "lattes": "https://lattes.cnpq.br/2464480214272048",
       "orcid": "https://orcid.org/0009-0000-3862-8782"
     }
+  },
+  {
+    "id": "murillo-de-pontes-silva",
+    "name": "Murillo de Pontes Silva",
+    "category": "estudante",
+    "categoryLabel": "Estudante",
+    "subRole": "Graduação",
+    "bio": "Graduando em Letras–Francês na UFAL. Integra o projeto SÍNTESE/USP, dedicado à anotação e avaliação de fala natural e sintetizada.",
+    "photo": "",
+    "links": {}
   }
 ]
