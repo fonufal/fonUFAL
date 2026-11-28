@@ -58,6 +58,23 @@ function renderReviews(){
  }
 }
 async function loadReviews(){try{const r=await fetch("./reviews.json",{cache:"no-store"});if(!r.ok)throw Error();reviews=validReviews(await r.json());renderReviews();}catch{empty("reviews","Avaliações temporariamente indisponíveis.","Reviews temporarily unavailable.");}}
+function trackSearchLinks(item){
+ const query=[item.artist,item.track,item.album].filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()).join(" ");
+ if(typeof item.track!=="string"||!item.track.trim())return [];
+ const q=encodeURIComponent(query);
+ return [["YouTube","https://www.youtube.com/results?search_query="+q],["YouTube Music","https://music.youtube.com/search?q="+q],["Spotify","https://open.spotify.com/search/"+q]];
+}
+function trackLinks(item){
+ const links=trackSearchLinks(item);if(!links.length)return null;
+ const row=element("div","track-links");row.setAttribute("role","group");row.setAttribute("aria-label",t("Ouvir faixa","Listen to track"));
+ row.append(element("span","track-links-label",t("Ouvir:","Listen:")));
+ for(const [name,url] of links){
+  const a=element("a",null,name);a.href=url;a.target="_blank";a.rel="noopener noreferrer";
+  a.setAttribute("aria-label",t("Buscar ","Search for ")+item.track+t(" em "," on ")+name+t(" (nova aba)"," (new tab)"));
+  row.append(a);
+ }
+ return row;
+}
 function playbackState(data,nowMs=Date.now(),unavailable=false){
  const fresh=!unavailable&&Array.isArray(data?.now)&&Number.isFinite(Date.parse(data.checkedAt))&&nowMs-Date.parse(data.checkedAt)<=60000;
  const current=fresh?data.now.find(r=>r&&r.track):null;
@@ -82,6 +99,7 @@ function renderFeature(data,unavailable=false){
  c.append(element("h3","feature-album",item.album||t("Álbum não identificado","Unknown album")));
  c.append(element("p","feature-artist",[item.artist,item.year].filter(Boolean).join(" · ")));
  c.append(element("p","feature-track",item.track));
+ const links=trackLinks(item);if(links)c.append(links);
  if(state!=="playing"){
   const stamp=element("time","feature-date",featureDate(item.playedAt));stamp.dateTime=item.playedAt;c.append(stamp);
   if(item.source==="inferred")c.append(element("small","feature-estimated",t("Audição estimada","Estimated listen")));
@@ -92,7 +110,7 @@ function renderRecent(data){
  const albums=$("albums");albums.replaceChildren();const seen=new Set();for(const item of data.history){if(!item.album)continue;const key=albumKey(item);if(seen.has(key))continue;seen.add(key);const a=element("article","album");a.append(cover(item));const c=element("div","album-copy");c.append(element("strong",null,item.album),element("small",null,[item.artist,item.year].filter(Boolean).join(" · ")));const rating=ratingNode(reviewFor(item));if(rating)c.append(rating);a.append(c);albums.append(a)}
  if(!seen.size)empty("albums","Nenhum álbum registrado.","No albums recorded.");
 }
-function renderHistory(data){const h=$("history");h.replaceChildren();for(const item of data.history){const r=element("div","track");r.append(cover(item));const c=element("div","track-copy");c.append(element("strong",null,item.track||t("Faixa não identificada","Unknown track")),element("small",null,[item.artist,item.album].filter(Boolean).join(" · ")));if(item.source==="inferred")c.append(element("small",null,t("Audição estimada","Estimated listen")));r.append(c);const time=element("time",null,date(item.playedAt));if(item.playedAt)time.dateTime=item.playedAt;r.append(time);h.append(r)}if(!data.history.length)empty("history","Nenhuma faixa registrada.","No tracks recorded.");nextOffset=data.nextOffset;$("prev").disabled=offset===0;$("next").disabled=nextOffset===null;$("page-number").textContent=t("Página ","Page ")+(Math.floor(offset/30)+1)}
+function renderHistory(data){const h=$("history");h.replaceChildren();for(const item of data.history){const r=element("div","track");r.append(cover(item));const c=element("div","track-copy");c.append(element("strong",null,item.track||t("Faixa não identificada","Unknown track")),element("small",null,[item.artist,item.album].filter(Boolean).join(" · ")));const links=trackLinks(item);if(links)c.append(links);if(item.source==="inferred")c.append(element("small",null,t("Audição estimada","Estimated listen")));r.append(c);const time=element("time",null,date(item.playedAt));if(item.playedAt)time.dateTime=item.playedAt;r.append(time);h.append(r)}if(!data.history.length)empty("history","Nenhuma faixa registrada.","No tracks recorded.");nextOffset=data.nextOffset;$("prev").disabled=offset===0;$("next").disabled=nextOffset===null;$("page-number").textContent=t("Página ","Page ")+(Math.floor(offset/30)+1)}
 async function get(n){const u=new URL("/api",base);u.searchParams.set("offset",n);const r=await fetch(u,{cache:"no-store",signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();const d=await r.json();if(d.version!==1||!Array.isArray(d.history)||!Number.isFinite(Date.parse(d.checkedAt)))throw Error();return d}
 async function refresh(){if(busy||!base)return;busy=true;try{const d=await get(0);lastFresh=Date.parse(d.checkedAt);latestFeed=d;rememberArtwork([...(Array.isArray(d.now)?d.now:[]),...d.history]);renderReviews();renderFeature(d);renderRecent(d);if(offset===0)renderHistory(d);$("status").textContent=t("Registro consultado: ","Feed checked: ")+date(d.checkedAt)}catch{empty("status","Plex temporariamente indisponível.","Plex temporarily unavailable.");renderFeature(latestFeed,true)}finally{busy=false}}
 async function go(n){if(busy||n<0)return;busy=true;try{const d=await get(n);offset=n;rememberArtwork(d.history);renderReviews();renderHistory(d)}catch{empty("status","Não foi possível carregar esta página.","Could not load this page.")}finally{busy=false}}
