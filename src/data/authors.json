@@ -240,9 +240,9 @@
   {
     "id": "cinthya-gabrielly-de-melo-silva",
     "name": "Cinthya Gabrielly de Melo Silva",
-    "category": "estudante",
-    "categoryLabel": "Estudante",
-    "subRole": "Graduação",
+    "category": "egresso",
+    "categoryLabel": "Egresso(a)",
+    "subRole": null,
     "bio": "Projeto Síntese\n\nOrientação: Miguel Oliveira Jr.",
     "photo": "/team/cinthya-gabrielly-de-melo-silva.jpeg",
     "links": {
