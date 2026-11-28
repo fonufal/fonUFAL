@@ -509,3 +509,10 @@ img,video{max-width:100%;height:auto}
 }
 @media(max-width:360px){.shell{padding-inline:16px}.about-layout{padding-inline:16px}.header-inner{gap:6px}.home-name{font-size:clamp(40px,13.5vw,48px)}.side-index{grid-template-columns:1fr}.side-index a,.side-index a:nth-child(even){border-right:0;padding-left:0}.section-head h2{font-size:30px}.indexline::after{width:40px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.text-link .arrow{transition:none}}
+
+/* Keep the three-column rhythm with additional current-research entries. */
+@media(min-width:1101px){
+ .current-item:nth-child(3n){border-right:0}
+ .current-item:nth-child(3n+1){padding-left:0}
+ .current-item:nth-child(n+4){border-top:1px solid var(--rule)}
+}
