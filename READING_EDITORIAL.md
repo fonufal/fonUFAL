@@ -9,3 +9,5 @@ Fonte única: public/miguel/reading/books.json. As páginas PT/EN são estática
 - Capas: registrar `cover.src` de fonte editorial ou bibliográfica associada à edição identificada, `cover.alt` em PT/EN e, quando disponível, ISBN e URL alternativa da mesma edição. Não presumir que a edição ilustrada seja necessariamente a lida. Usar proporções originais e omitir a imagem se não carregar.
 
 - Priorizar capas frontais planas, sem fundo, moldura, publicidade ou perspectiva 3D. Consultar Skoob para edições brasileiras e Open Library Covers API pelo ISBN para outras edições, verificando visualmente a imagem antes de publicar. Evitar fallback não verificado.
+
+- Capas: para evitar bloqueios de hotlink, definir `cover.local` como `covers/<id>.jpg` e `cover.src` como URL direta da capa JPEG verificada. O postbuild baixa e valida o JPEG, dimensões e tamanho, grava-o dentro de `dist/miguel/reading/` e interrompe a implantação caso a capa não possa ser obtida. O navegador prioriza a cópia local em ambas as línguas.
