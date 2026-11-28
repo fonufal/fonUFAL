@@ -25,3 +25,5 @@
 }
 
 .listening .review-kind{display:block;font-size:.68rem;letter-spacing:.07em;text-transform:uppercase;opacity:.72;margin:0 0 .3rem}.listening .track-copy .album-review{margin:.25rem 0}.listening .track-copy .review-text{font-size:.85rem}
+
+.listening .recent-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:1rem}.listening .recent-heading h2{margin:0}.listening .all-albums-link{color:var(--mineral);font-size:.72rem;white-space:nowrap;letter-spacing:.09em}.listening .all-albums-link:hover{text-decoration:underline;text-underline-offset:4px}

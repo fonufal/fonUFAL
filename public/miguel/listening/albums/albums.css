@@ -1,0 +1,24 @@
+.album-catalogue{min-height:calc(100vh - 72px)}
+.album-catalogue .listening-hero{margin-bottom:2.4rem}
+.album-catalogue .catalogue-back{color:var(--mineral);margin-top:.8rem}
+.album-catalogue .catalogue-tools{border-top:1px solid var(--rule-dark);padding-top:1.25rem;display:flex;align-items:end;justify-content:space-between;gap:1.5rem}
+.album-catalogue .catalogue-tools h2{margin:0 0 .25rem}
+.album-catalogue #count,.album-catalogue .catalogue-note{color:#aeb7b2;font-size:.8rem;margin:.2rem 0}
+.album-catalogue .catalogue-note{margin:.85rem 0 1.8rem;max-width:760px}
+.album-catalogue .catalogue-search{width:min(100%,320px)}
+.album-catalogue .catalogue-search label{display:block;font-size:.69rem;text-transform:uppercase;letter-spacing:.09em;margin-bottom:.3rem;color:#aeb7b2}
+.album-catalogue .catalogue-search input{width:100%;font:inherit;font-size:16px;background:transparent;color:var(--light);border:1px solid var(--rule-dark);border-radius:3px;padding:.55rem .75rem}
+.album-catalogue .catalogue-search input:focus{outline:1px solid var(--mineral);outline-offset:2px}
+.album-catalogue .album-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:clamp(.85rem,2vw,1.65rem);row-gap:2rem;align-items:start}
+.album-catalogue .album-tile{min-width:0}
+.album-catalogue .album-tile .cover{width:100%;aspect-ratio:1;display:grid;border-radius:3px}
+.album-catalogue .album-tile .cover img{display:block;width:100%;height:100%;object-fit:cover}
+.album-catalogue .album-tile h3{font-size:.94rem;line-height:1.3;font-weight:600;margin:.65rem 0 .22rem;overflow-wrap:anywhere}
+.album-catalogue .tile-artist{color:#aeb7b2;font-size:.81rem;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.album-catalogue .tile-date{display:block;font-size:.73rem;line-height:1.4;color:#9eaaa4;margin-top:.35rem;font-variant-numeric:tabular-nums}
+.album-catalogue .tile-rating{font-size:.78rem;color:var(--mineral);margin:.35rem 0 0;white-space:nowrap}
+.album-catalogue #error{color:#aeb7b2;font-size:.9rem;padding:.8rem 0}
+@media(max-width:1150px){.album-catalogue .album-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:900px){.album-catalogue .album-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:680px){.album-catalogue .album-grid{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:1.4rem}.album-catalogue .catalogue-tools{align-items:start;flex-direction:column;gap:.8rem}.album-catalogue .catalogue-search{width:100%}}
+@media(max-width:480px){.album-catalogue .album-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem .9rem}.album-catalogue .album-tile h3{font-size:.9rem}.album-catalogue .tile-artist{font-size:.77rem}}
