@@ -1,6 +1,28 @@
 {
   "version": 1,
-  "syncedAt": null,
-  "albums": [],
-  "tracks": []
+  "syncedAt": "2026-11-29T10:06:42.736973+00:00",
+  "albums": [
+    {
+      "artist": "Clarice Falcão",
+      "album": "Monomania",
+      "year": 2013,
+      "ratedAt": "2026-11-29T10:00:15+00:00"
+    }
+  ],
+  "tracks": [
+    {
+      "artist": "Barry Adamson",
+      "album": "Moss Side Story",
+      "year": 1989,
+      "ratedAt": "2026-11-29T10:03:08+00:00",
+      "track": "Sounds From the Big House"
+    },
+    {
+      "artist": "Los Hermanos",
+      "album": "4",
+      "year": 2005,
+      "ratedAt": "2026-11-29T10:02:34+00:00",
+      "track": "Dois Barcos"
+    }
+  ]
 }
