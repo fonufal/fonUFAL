@@ -608,3 +608,27 @@ img,video{max-width:100%;height:auto}
  .personal-entry .archive-entry-field{height:66px}
 }
 @media(max-width:360px){.home-grid>.home-field,.interior-hero-grid>.field{left:-16px;right:-16px}}
+
+/* Personal archive: the four motifs are full-bleed fields, not thumbnail illustrations. */
+.personal-page .personal-entry{
+ position:relative;isolation:isolate;overflow:visible;
+ min-height:clamp(180px,20vw,270px);
+}
+.personal-page .personal-entry-head,.personal-page .personal-entry>p{position:relative;z-index:1}
+.personal-page .personal-entry .archive-entry-field{
+ position:absolute;z-index:-1;pointer-events:none;overflow:hidden;
+ inset:26px -44px -35px -44px;width:auto;height:auto;min-height:0;margin:0;
+ color:var(--light);opacity:.92;
+ -webkit-mask-image:radial-gradient(ellipse 50% 48% at 50% 53%,#000 18%,rgba(0,0,0,.9) 42%,rgba(0,0,0,.48) 67%,transparent 100%);
+ mask-image:radial-gradient(ellipse 50% 48% at 50% 53%,#000 18%,rgba(0,0,0,.9) 42%,rgba(0,0,0,.48) 67%,transparent 100%);
+}
+.personal-page .personal-entry .archive-entry-field svg{
+ position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:1;
+}
+@media(max-width:760px){
+ .personal-page .personal-entry{min-height:clamp(142px,39vw,190px)}
+ .personal-page .personal-entry .archive-entry-field{inset:24px -29px -25px -29px;opacity:.88}
+}
+@media(max-width:360px){
+ .personal-page .personal-entry .archive-entry-field{left:-23px;right:-23px}
+}

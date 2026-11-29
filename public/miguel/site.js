@@ -94,7 +94,7 @@
     default:scatter(100,t=>410-160*t,95);
   }
   el.setAttribute('aria-hidden','true');
-  el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" preserveAspectRatio="${mini?'xMidYMid meet':'xMidYMid slice'}" aria-hidden="true" focusable="false">${out.join('')}</svg>`;
+  el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" preserveAspectRatio="${el.classList.contains('mini-field')?'xMidYMid meet':'xMidYMid slice'}" aria-hidden="true" focusable="false">${out.join('')}</svg>`;
 }
 
   function mountFields(){
