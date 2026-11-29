@@ -1,5 +1,41 @@
 [
   {
+    "id": "akuaba",
+    "name": "Akuaba",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": "2026-11-29",
+    "dateType": "visit",
+    "rating": 3,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Akuaba%2C%20Rua%20Ferrovi%C3%A1rio%20Manoel%20Gon%C3%A7alves%20Filho%2C%206%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "Já fazia algum tempo que não ia ao Akuaba. O restaurante tem um ambiente agradável e o atendimento é atencioso. Pedimos uma moqueca de polvo, lula e mexilhões, que custou cerca de R$ 122. A porção serve adequadamente duas pessoas, embora possa ser insuficiente para quem estiver com muita fome. A moqueca estava saborosa e a pimenta era boa, mas nada particularmente memorável. A música ambiente é bastante convencional e pouco interessante. No geral, uma experiência agradável, mas sem grandes destaques.",
+      "en": "It had been a while since my last visit to Akuaba. The restaurant has a pleasant atmosphere and the service is attentive. We ordered a moqueca with octopus, squid and mussels, which cost around R$122. The portion is adequate for two, although it might not be enough if you are particularly hungry. The moqueca was tasty and the hot sauce was good, but nothing was particularly memorable. The background music is fairly conventional and uninteresting. Overall, a pleasant experience, but nothing outstanding."
+    },
+    "suggestedRating": 3
+  },
+  {
+    "id": "o-lusitano",
+    "name": "O Lusitano",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": "2026-11-29",
+    "dateType": "report",
+    "rating": 4,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=O%20Lusitano%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "Muito bom restaurante de culinária portuguesa, com destaque especial para os bolinhos de bacalhau, que são muito saborosos e valem a pena. Achei, no entanto, alguns pratos pouco fartos e os preços um pouco elevados. A qualidade da comida é muito boa, mas o custo-benefício poderia ser melhor.",
+      "en": "A very good Portuguese restaurant, particularly for its delicious cod fritters, which are well worth ordering. I found some of the portions rather small, however, and the prices somewhat high. The food is very good, but the value for money could be better."
+    },
+    "suggestedRating": 4
+  },
+  {
     "id": "aki-perto",
     "name": "Aki Perto Restaurante e Petiscaria",
     "city": "Maceió, AL",
