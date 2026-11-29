@@ -18,3 +18,8 @@
  .favorites #track-list .track-copy>.favorite-date{grid-area:date;align-self:start;max-width:none;margin:0;text-align:right;white-space:nowrap;line-height:1.5;font-variant-numeric:tabular-nums}
  .favorites #track-list .track-copy>.album-links{grid-area:links;align-self:end;margin:0;gap:3px 12px}
 }
+
+/* Favorite dates are inside the copy column, not the separate history date column. */
+@media(max-width:640px){
+ .favorites #track-list .track-copy>.favorite-date{max-width:none;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+}
