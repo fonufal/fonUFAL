@@ -4,10 +4,14 @@ const labels={"personal":["Pessoal","Personal"],"listening":["Ouvindo","Listenin
 for(const [id,v] of Object.entries(labels))$(id).textContent=t(...v);
 document.documentElement.lang=en?"en":"pt-BR";document.title=t("Álbuns ouvidos","Albums listened to")+" — Miguel Oliveira Jr.";
 $("home").href=en?"../../en/index.html":"../../index.html";$("personal").href=en?"../../en/personal.html":"../../personal.html";$("listening").href=$("back").href=en?"../?lang=en":"../";$("language").href=en?"./":"?lang=en";$("language").textContent=en?"PT":"EN";$("language").lang=$("language").hreflang=en?"pt-BR":"en";$("search").placeholder=t("Artista, álbum ou ano","Artist, album or year");$("catalogue-section").setAttribute("aria-label",t("Catálogo de álbuns","Album catalogue"));
-let base,albums=[],reviews=[],busy=false,renderKey=null,loaded=false;
+let base,albums=[],reviews=[],busy=false,renderKey=null,loaded=false,limit=60;
 const el=(tag,cls,content)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(content!==undefined)e.textContent=content;return e};
 const norm=s=>String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().trim().replace(/\s+/g," ");
-function filtered(rows,query){const words=norm(query).split(" ").filter(Boolean);return rows.filter(a=>words.every(w=>norm([a.artist,a.album,a.year].join(" ")).includes(w)));}
+function filtered(rows,query){const words=norm(query).split(" ").filter(Boolean),year=$("year-filter").value,rating=$("rating-filter").value;return rows.filter(a=>{const score=reviewFor(a)?.rating;return words.every(w=>norm([a.artist,a.album,a.year].join(" ")).includes(w))&&(!year||(year==="unknown"?a.year==null:String(a.year)===year))&&(!rating||(rating==="unrated"?score==null:rating==="rated"?score!=null:score!=null&&score>=Number(rating)));});}
+function options(select,items){const previous=select.value;select.replaceChildren(...items.map(([v,l])=>{const o=el("option",null,l);o.value=v;return o}));if(items.some(([v])=>v===previous))select.value=previous;}
+$("year-label").textContent=t("Ano de lançamento","Release year");$("rating-label").textContent=t("Avaliação","Rating");
+options($("rating-filter"),[["",t("Todas","All")],["rated",t("Avaliados","Rated")],["9",t("4,5–5","4.5–5")],["8",t("4–5","4–5")],["unrated",t("Sem avaliação","Unrated")]]);
+function updateYears(){options($("year-filter"),[["",t("Todos os anos","All years")],...[...new Set(albums.map(a=>a.year).filter(Number.isInteger))].sort((a,b)=>b-a).map(y=>[String(y),String(y)]),...(albums.some(a=>a.year==null)?[["unknown",t("Ano desconhecido","Unknown year")]]:[])]);}
 function reviewFor(a){const exact=reviews.filter(r=>(r.kind||"album")==="album"&&norm(r.artist)===norm(a.artist)&&norm(r.album)===norm(a.album));const years=exact.filter(r=>a.year!==null&&r.year===a.year);if(years.length===1)return years[0];return years.length===0&&exact.length===1&&(a.year==null||exact[0].year==null)?exact[0]:null;}
 function shortDate(s){return new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"2-digit",year:"2-digit",timeZone:"America/Maceio"}).format(new Date(s));}
 function tile(a){
@@ -20,8 +24,8 @@ function tile(a){
 }
 function render(){
  if(!loaded)return;
- const visible=filtered(albums,$("search").value),key=JSON.stringify([visible,reviews]);
- $("count").textContent=visible.length===albums.length?albums.length+" "+t(albums.length===1?"álbum":"álbuns",albums.length===1?"album":"albums"):visible.length+" / "+albums.length+" "+t("álbuns","albums");
+ const matches=filtered(albums,$("search").value),visible=matches.slice(0,limit),key=JSON.stringify([visible,reviews]);
+ $("count").textContent=t("Exibindo ","Showing ")+visible.length+" / "+matches.length+t(" álbuns encontrados · acervo: "," albums found · archive: ")+albums.length;$("load-more").hidden=visible.length>=matches.length;$("load-more").textContent=t("Carregar mais","Load more")+" ("+Math.min(60,matches.length-visible.length)+")";
  if(key===renderKey)return;renderKey=key;
  const frag=document.createDocumentFragment();for(const a of visible)frag.append(tile(a));
  if(!visible.length)frag.append(el("p","catalogue-note",t("Nenhum álbum encontrado.","No albums found.")));
@@ -32,11 +36,12 @@ async function refresh(){
  if(busy||!base)return;busy=true;
  try{const r=await fetch(new URL("/api/albums",base),{cache:"no-store",signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error("feed");
  const d=await r.json();if(d.version!==1||!Array.isArray(d.albums)||!d.albums.every(validAlbum))throw Error("invalid");
- albums=d.albums;loaded=true;render();$("error").hidden=true;
+ albums=d.albums;loaded=true;updateYears();render();$("error").hidden=true;
  }catch{$("error").textContent=loaded?t("Atualização temporariamente indisponível; exibindo a última consulta.","Refresh temporarily unavailable; displaying the last successful fetch."):t("Catálogo temporariamente indisponível. Tente recarregar a página.","Catalogue temporarily unavailable. Try refreshing the page.");$("error").hidden=false;if(!loaded)$("count").textContent=t("Aguardando catálogo","Waiting for catalogue");}
  finally{busy=false;$("album-grid").setAttribute("aria-busy","false");}
 }
-$("search").addEventListener("input",render);
+function reset(){limit=60;render();}
+$("search").addEventListener("input",reset);for(const id of ["year-filter","rating-filter"])$(id).addEventListener("change",reset);$("load-more").addEventListener("click",()=>{limit+=60;render();});
 async function start(){
  try{const c=await fetch("../config.json",{cache:"no-store"});if(!c.ok)throw Error();const d=await c.json();base=new URL(d.endpoint);if(base.protocol!=="https:"||base.username||base.password||base.pathname!=="/"||base.search||base.hash)throw Error();
  try{const rr=await fetch("../reviews.json",{cache:"no-store"});if(rr.ok){const d=await rr.json();if(Array.isArray(d.reviews))reviews=d.reviews;}}catch{}
