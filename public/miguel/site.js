@@ -45,97 +45,66 @@
   }
 
   function makeField(el) {
-    const seed=Number(el.dataset.seed||1), random=rng(seed*7919+17), mini=el.classList.contains('mini-field');
-    const out=[], ink='currentColor', coral='#ff6047', mineral='#79a092', ochre='#c9aa68';
-    const f=x=>x.toFixed(1), jitter=n=>(random()-.5)*n;
-    const color=i=>i%13===0?coral:i%7===0?ochre:i%4===0?mineral:ink;
-    const point=(x,y,r,c=ink,o=.86)=>{
-      if(x<14||x>986||y<14||y>636)return;
-      out.push('<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(r*(mini?1.55:1))+'" fill="'+c+'" opacity="'+f(o)+'"/>');
-    };
-    const path=(d,c=ink,w=1.1,o=.56)=>out.push('<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" opacity="'+o+'" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>');
-    const line=(x,y,X,Y,c=ink,w=.9,o=.47)=>path('M'+f(x)+' '+f(y)+' L'+f(X)+' '+f(Y),c,w,o);
-    const curve=(a,b,c,d,col=ink,weight=1.1,opacity=.57,dots=9)=>{
-      path('M'+a.map(f).join(' ')+' C'+b.map(f).join(' ')+' '+c.map(f).join(' ')+' '+d.map(f).join(' '),col,weight,opacity);
-      for(let j=0;j<dots;j++){
-        const t=(j+.2+random()*.65)/dots,u=1-t;
-        const x=u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],y=u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1];
-        point(x+jitter(13),y+jitter(13),2.6+random()*3.5,col,.7+random()*.28);
-      }
-    };
-    // Individual abstract compositions inspired by the original editorial mockups.
-    // Decorative vectors, not plots of research data.
-    const streams=(n,kind)=>{
-      for(let i=0;i<n;i++){
-        const k=(i-(n-1)/2)/n,col=color(i);
-        if(kind==='home')curve([48+random()*65,390+190*k],[300+440*k,45+440*k],[790-240*k,625-650*k],[920+random()*40,150+380*k],col,i%5===0?1.65:.93,i%5===0?.82:.48,mini?5:12);
-        else if(kind==='projects')curve([65+random()*80,135+230*k],[280,120+320*k],[550,590+80*k],[935,415+330*k],col,i%4===0?1.6:1.05,.64,mini?5:10);
-        else if(kind==='people')curve([70,535+140*k],[300,440+210*k],[655,230-160*k],[940,70+270*k],col,1.2,.64,10);
-      }
-    };
-    const stems=(n,kind)=>{
-      for(let i=0;i<n;i++){
-        const t=i/(n-1),x=kind==='publication'?180+640*t:125+745*t,y=kind==='publication'?310+jitter(260):145+345*t+jitter(110),len=85+random()*280,col=color(i);
-        line(x,Math.max(35,y-len/2),x,Math.min(615,y+len/2),col,i%4===0?1.5:.85,.63);
-        point(x,y,5.7+random()*4,col,.97);
-        if(i%2===0)point(x,Math.max(35,y-len/2),3.6,col,.85);
-        if(i%3===0)line(x,y,x+Math.min(70,945-x),y+jitter(45),col,.85,.55);
-        for(let j=0;j<4;j++)point(x+jitter(kind==='publication'?36:86),y+jitter(210),2.6+random()*3,col,.76);
-      }
-    };
-    switch(seed){
-      case 11:
-        streams(21,'home');
-        curve([90,465],[335,600],[490,60],[925,250],mineral,1.7,.8,25);
-        curve([115,145],[530,35],[345,620],[942,470],ink,1.55,.78,24);
-        for(let i=0;i<90;i++)point(90+random()*820,325+jitter(500),1.8+random()*2.4,color(i),.55);
-        break;
-      case 21:
-        stems(17,'diagonal');
-        for(let i=0;i<52;i++){const t=random();point(135+730*t+jitter(85),110+390*t+jitter(130),2.8+random()*4,color(i),.86);}
-        line(100,105,925,550,mineral,1.25,.55);break;
-      case 32:
-        streams(17,'projects');
-        for(let i=0;i<42;i++){const t=random();point(100+820*t,140+350*t+jitter(135),3+random()*3,color(i),.8);}
-        break;
-      case 73:stems(20,'publication');break;
-      case 84:
-        streams(12,'people');
-        for(let i=0;i<8;i++){const k=i/7;curve([90,100+130*k],[300,240+100*k],[675,470-180*k],[935,530-145*k],color(i+3),1.15,.58,9);}
-        for(let i=0;i<23;i++)point(510+jitter(180),310+jitter(165),3+random()*6,color(i),.91);
-        break;
-      case 95:
-        for(let i=0;i<9;i++){const k=i-4;curve([75,550+8*k],[260,510+35*k],[500,75+29*k],[920,100+34*k],color(i),i===4?1.9:.9,.65,10);}
-        for(let i=0;i<58;i++){const t=random();point(100+800*t,540-430*t+jitter(180),2.8+random()*4,color(i),.86);}
-        break;
-      case 106:{
-        const nodes=[[180,390],[365,175],[500,325],[685,455],[835,205]];
-        nodes.forEach(([x,y],i)=>{point(x,y,9.2,color(i),.98);if(i)line(nodes[i-1][0],nodes[i-1][1],x,y,mineral,1.5,.75);for(let j=0;j<15;j++){const X=x+jitter(205),Y=y+jitter(180);point(X,Y,2.6+random()*4,color(i+j),.83);if(j%4===0)line(x,y,X,Y,ink,.85,.52);}});
-        line(180,390,685,455,ink,1.2,.5);line(365,175,835,205,ochre,1.3,.65);break;}
-      case 117:
-        stems(14,'diagonal');
-        for(let i=0;i<8;i++){let y=125+i*50;line(105,y,895,y+70,i%3===0?mineral:ink,.75,.33);}
-        break;
-      case 128:
-        for(let i=0;i<11;i++){const k=i-5;curve([155+10*k,125+22*k],[505,30+24*k],[890+10*k,230+16*k],[590+60*k,585],color(i),i===5?1.75:.95,.6,11);}
-        for(let i=0;i<65;i++){let t=random(),a=t*2.55;point(465+Math.cos(a)*300+jitter(95),325+Math.sin(a)*245+jitter(100),2.5+random()*4,color(i),.79);}
-        break;
-      case 41:for(let i=0;i<5;i++)curve([85,130+65*i],[285,75+75*i],[640,530-68*i],[925,410+25*i],color(i),1.1,.68,7);break;
-      case 44:for(let i=0;i<7;i++)curve([80,200+40*i],[360,550-35*i],[690,85+60*i],[925,275+33*i],color(i),1.1,.64,7);break;
-      case 47:stems(9,'publication');break;
-      case 53:streams(6,'people');break;
-      case 59:for(let i=0;i<5;i++)curve([110,500-30*i],[280,460],[550,80+65*i],[910,120+70*i],color(i),1.2,.7,7);break;
-      case 67:stems(9,'diagonal');break;
-      case 69:{
-        const nodes=[[150,330],[320,125],[500,330],[725,160],[865,445]];
-        nodes.forEach(([x,y],i)=>{point(x,y,12,color(i),.98);if(i)line(nodes[i-1][0],nodes[i-1][1],x,y,mineral,1.4,.8);for(let j=0;j<6;j++)point(x+jitter(130),y+jitter(130),4+random()*4,color(i+j),.85);});
-        line(150,330,865,445,ochre,1.1,.58);line(320,125,725,160,ink,1,.7);break;}
-      default:stems(12,'diagonal');
-    }
-    el.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false" style="overflow:hidden">'+out.join('')+'</svg>';
+  // Synthetic, deterministic editorial data motifs; not research results.
+  const seed=Number(el.dataset.seed||1), random=rng(seed*7919+17);
+  const mini=el.classList.contains('mini-field')||el.classList.contains('archive-entry-field');
+  const out=[],ink='currentColor',coral='#ff6047',mineral='#79a092',ochre='#c9aa68';
+  const f=x=>Number(x.toFixed(2)),jitter=n=>(random()-.5)*n;
+  const normal=()=> (random()+random()+random()+random()-2)*1.75;
+  const color=i=>i%19===0?coral:i%9===0?ochre:i%3===0?mineral:ink;
+  const point=(x,y,r=3,c=ink,o=.62)=>out.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r*(mini?1.45:1))}" fill="${c}" opacity="${f(o)}"/>`);
+  const path=(d,c=ink,w=1.2,o=.65,fill='none')=>out.push(`<path d="${d}" fill="${fill}" stroke="${c}" stroke-width="${w}" opacity="${f(o)}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
+  const line=(x,y,X,Y,c=ink,w=.9,o=.45)=>path(`M${f(x)} ${f(y)}L${f(X)} ${f(Y)}`,c,w,o);
+  const rect=(x,y,w,h,c=ink,o=.4)=>out.push(`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${c}" opacity="${f(o)}"/>`);
+  const trace=(fn,c=ink,w=1.2,o=.65,n=64)=>{const pts=Array.from({length:n+1},(_,i)=>{const x=-130+i*1260/n;return [x,fn(x/1000,i)]});path(pts.map(([x,y],i)=>(i?'L':'M')+f(x)+' '+f(y)).join(' '),c,w,o);return pts;};
+  const scatter=(n,fn,spread=75)=>{for(let i=0;i<n;i++){const x=-100+random()*1220;point(x,fn(x/1000)+normal()*spread,1.5+random()*3.6,color(i),.22+random()*.64);}};
+  const band=(fn,spread,c=mineral,o=.15)=>{const xs=Array.from({length:55},(_,i)=>-130+1260*i/54);const top=xs.map(x=>`${f(x)} ${f(fn(x/1000)-spread(x/1000))}`),bottom=xs.slice().reverse().map(x=>`${f(x)} ${f(fn(x/1000)+spread(x/1000))}`);path('M'+top.join('L')+'L'+bottom.join('L')+'Z','none',0,o,c);};
+  const interval=(x,y,e,c=ink,i=0)=>{line(x,y-e,x,y+e,c,1,.58);line(x-7,y-e,x+7,y-e,c,.85,.48);line(x-7,y+e,x+7,y+e,c,.85,.48);point(x,y,i%5===0?6:3.8,c,.91);};
+  const matrix=(rows=13,cols=46,kind=0)=>{for(let r=0;r<rows;r++)for(let j=0;j<cols;j++){const x=-70+j*1160/cols,y=80+r*480/rows,v=.5+.3*Math.sin(j*.43+r*.83)+.2*Math.cos(j*.16-r*1.3);if(random()>v*.65+.12)continue;rect(x+jitter(5),y+jitter(3),3+random()*(kind?19:12),2+random()*6,color(r*cols+j),.19+v*.53);}};
+  const sequence=(rows=9,kind=0)=>{for(let i=0;i<rows;i++){let x=-140+jitter(90),y=95+i*460/rows;while(x<1130){let len=20+random()*135,c=color(i+Math.floor(x/45));rect(x,y+jitter(5),len,kind?3+random()*14:2+random()*5,c,.27+random()*.4);if(random()>.55){line(x,y-9,x,y+12,c,.8,.44);point(x,y,3.3,c,.83);}x+=len+10+random()*40;}}};
+  const clusters=(n=170,network=false)=>{const centers=[[80,420],[330,195],[570,410],[800,245],[1030,390]];centers.forEach(([x,y],i)=>{if(network&&i)path(`M${centers[i-1][0]} ${centers[i-1][1]}Q${x-120} ${y-130} ${x} ${y}`,mineral,1.4,.57);for(let j=0;j<n/centers.length;j++){const X=x+normal()*106,Y=y+normal()*85;point(X,Y,1.7+random()*4,color(i*27+j),.25+random()*.58);if(network&&j%9===0)line(x,y,X,Y,color(i+j),.8,.32);}point(x,y,7,i===2?coral:mineral,.85);});};
+  const density=()=>{for(let i=0;i<6;i++){const center=.15+i*.15,width=.105+random()*.11,h=120+random()*180;trace(t=>530-h*Math.exp(-((t-center)**2)/(2*width**2))+i*9,color(i+1),i===2?1.7:1.1,.56);}};
+  const trends=(n=9)=>{for(let i=0;i<n;i++){const base=160+i*32,phase=random()*4;const pts=trace(t=>base+38*Math.sin(t*4.2+phase)+20*Math.cos(t*9.6+phase)+jitter(6),color(i+1),i%4===0?1.65:1.05,.56,52);pts.forEach(([x,y],j)=>{if(j%7===0&&random()>.22)point(x,y,2.5+random()*2,color(i),.76);});}};
+  switch(seed){
+    case 11:{
+      const fn=t=>385-145*t+52*Math.sin(t*5.8);
+      band(fn,t=>42+45*Math.sin(t*2.6)**2,mineral,.13);
+      for(let i=0;i<11;i++){const k=i-5,phase=random()*1.7;const pts=trace(t=>fn(t)+k*23+55*Math.sin(t*5.2+phase+k*.14)+jitter(8),color(i+1),i%4===0?1.8:1.05,.53+random()*.23,63);pts.forEach(([x,y],j)=>{if(j%9===0)point(x,y,2.4+random()*2,color(i+2),.72);});}
+      scatter(130,fn,135);for(let i=0;i<20;i++){const x=10+i*58;interval(x,fn(x/1000)+jitter(155),25+random()*55,color(i+7),i);}break;}
+    case 21:{const fn=t=>530-385*t+55*Math.sin(t*3.2);band(fn,t=>35+47*(t-.55)**2,mineral,.17);trace(fn,mineral,2,.84);trace(t=>fn(t)+120,ink,1,.36);scatter(225,fn,108);break;}
+    case 32:sequence(12);trends(5);for(let i=0;i<8;i++)line(40+i*138,80,40+i*138,595,mineral,.8,.28);break;
+    case 73:density();for(let i=0;i<31;i++){let x=-50+i*38,y=300+normal()*105;interval(x,y,32+random()*95,color(i),i);for(let j=0;j<3;j++)point(x+jitter(26),y+normal()*90,2.3,color(i+j),.47);}break;
+    case 84:clusters(240);for(let i=0;i<3;i++){const X=130+i*360;path(`M${X-100} 410 Q${X-150} 160 ${X+90} 210T${X+160} 440`,mineral,1.15,.38);}break;
+    case 95:{const fn=t=>545-430/(1+Math.exp(-7*(t-.52)));band(fn,t=>25+33*Math.sin(t*3)**2,mineral,.15);for(let i=0;i<7;i++)trace(t=>fn(t)+(i-3)*25+14*Math.sin(t*8+i),color(i+1),i===3?1.9:1.05,.63);scatter(150,fn,85);break;}
+    case 106:clusters(150,true);break;
+    case 117:matrix(16,54);for(let i=0;i<9;i++)line(-120,90+i*57,1120,90+i*57,mineral,.75,.23);break;
+    case 128:{for(let r=0;r<8;r++){let y=520-r*57;for(let i=0;i<30;i++){let x=-50+i*41;if(random()<.24+r*.065){line(x,y,x+18+random()*35,y,color(i+r),1.4,.56);point(x,y,3+random()*2,color(i+r),.72);}}}trace(t=>565-430*t+48*Math.sin(t*4),mineral,1.6,.64);break;}
+    case 130:clusters(100);sequence(4);break;
+    case 140:sequence(mini?5:10,1);break;
+    case 141:trends(mini?4:9);matrix(9,42,1);break;
+    case 142:matrix(mini?8:15,mini?28:51);density();break;
+    case 143:clusters(mini?55:175,true);break;
+    case 41:sequence(5);trends(3);break;
+    case 44:trends(5);break;
+    case 47:for(let i=0;i<17;i++)interval(i*66,280+normal()*160,55+random()*100,color(i),i);break;
+    case 53:clusters(65);break;
+    case 59:{const fn=t=>520-350*t+44*Math.sin(t*5);band(fn,()=>60);trace(fn,mineral,1.8,.8);scatter(60,fn,70);break;}
+    case 67:matrix(8,30);break;
+    case 69:clusters(55,true);break;
+    default:scatter(100,t=>410-160*t,95);
   }
+  el.setAttribute('aria-hidden','true');
+  el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" preserveAspectRatio="${mini?'xMidYMid meet':'xMidYMid slice'}" aria-hidden="true" focusable="false">${out.join('')}</svg>`;
+}
 
+  function mountFields(){
+  const newField=(parent,seed,cls,prepend=false)=>{const el=document.createElement('div');el.className='field '+cls;el.dataset.seed=seed;prepend?parent.prepend(el):parent.append(el);};
+  document.querySelectorAll('.personal-entry').forEach((entry,i)=>{const svg=entry.querySelector('svg');if(svg){svg.remove();newField(entry,140+i,'archive-entry-field');}});
+  const personal=document.querySelector('.personal-main');if(personal)newField(personal,130,'archive-overview-field',true);
+  const archive=document.querySelector('[data-archive-field]');if(archive)newField(archive,archive.dataset.archiveField,'archive-page-field',true);
   document.querySelectorAll('.field[data-seed]').forEach(makeField);
+}
+  mountFields();
 
   const pubRows = [...document.querySelectorAll('[data-pub-row]')];
   const typeFilters = [...document.querySelectorAll('[data-pub-filter-type]')];
