@@ -1,0 +1,9 @@
+.favorites .favorite-nav{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem}
+.favorites .catalogue-filters{max-width:320px}
+.favorites .listening-section{margin-top:1.6rem}
+.favorites .catalogue-pager:has(button[hidden]){display:none}
+.favorites .track{grid-template-areas:"art copy";grid-template-rows:auto}
+.favorites .track-copy{align-self:center}
+.favorites .album-tile h3,.favorites .track-copy{overflow-wrap:anywhere}
+.favorites .catalogue-tools #count{max-width:35rem}
+.favorites .favorite-date{display:block;font-size:.72rem;color:#aeb7b2;margin:.3rem 0}
