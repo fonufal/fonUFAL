@@ -1,6 +1,6 @@
 const en=new URLSearchParams(location.search).get("lang")==="en";
 const t=(pt,eng)=>en?eng:pt, $=id=>document.getElementById(id);
-const labels={"personal":["Pessoal","Personal"],"listening":["Ouvindo","Listening"],"eyebrow":["ARQUIVO PESSOAL / MÚSICA","PERSONAL ARCHIVE / MUSIC"],"page-title":["Álbuns ouvidos","Albums listened to"],"intro":["Um percurso musical em capas.","A musical journey in covers."],"back":["← Voltar a Ouvindo","← Back to Listening"],"catalogue-title":["Todos os álbuns","All albums"],"search-label":["Buscar artista ou álbum","Search artist or album"],"note":["Do mais recentemente ouvido ao mais antigo. A inclusão indica ao menos uma faixa registrada no histórico, não necessariamente a audição integral do álbum.","Most recently listened to first. Inclusion indicates at least one track recorded in the history, not necessarily a complete album listen."],"source":["Fonte: Plex / Plexamp","Source: Plex / Plexamp"]};
+const labels={"personal":["Pessoal","Personal"],"listening":["Ouvindo","Listening"],"eyebrow":["ARQUIVO PESSOAL / MÚSICA","PERSONAL ARCHIVE / MUSIC"],"page-title":["Álbuns ouvidos","Albums listened to"],"intro":["Um percurso musical em capas.","A musical journey in covers."],"back":["← Voltar a Ouvindo","← Back to Listening"],"catalogue-title":["Todos os álbuns","All albums"],"search-label":["Buscar artista ou álbum","Search artist or album"],"note":["Do mais recentemente ouvido ao mais antigo. A inclusão indica ao menos uma faixa registrada no histórico, não necessariamente a audição integral do álbum. Os links abrem buscas nos serviços de música.","Most recently listened to first. Inclusion indicates at least one track recorded in the history, not necessarily a complete album listen. Links open searches on music services."],"source":["Fonte: Plex / Plexamp","Source: Plex / Plexamp"]};
 for(const [id,v] of Object.entries(labels))$(id).textContent=t(...v);
 document.documentElement.lang=en?"en":"pt-BR";document.title=t("Álbuns ouvidos","Albums listened to")+" — Miguel Oliveira Jr.";
 $("home").href=en?"../../en/index.html":"../../index.html";$("personal").href=en?"../../en/personal.html":"../../personal.html";$("listening").href=$("back").href=en?"../?lang=en":"../";$("language").href=en?"./":"?lang=en";$("language").textContent=en?"PT":"EN";$("language").lang=$("language").hreflang=en?"pt-BR":"en";$("search").placeholder=t("Artista, álbum ou ano","Artist, album or year");$("catalogue-section").setAttribute("aria-label",t("Catálogo de álbuns","Album catalogue"));
@@ -14,12 +14,21 @@ options($("rating-filter"),[["",t("Todas","All")],["rated",t("Avaliados","Rated"
 function updateYears(){options($("year-filter"),[["",t("Todos os anos","All years")],...[...new Set(albums.map(a=>a.year).filter(Number.isInteger))].sort((a,b)=>b-a).map(y=>[String(y),String(y)]),...(albums.some(a=>a.year==null)?[["unknown",t("Ano desconhecido","Unknown year")]]:[])]);}
 function reviewFor(a){const exact=reviews.filter(r=>(r.kind||"album")==="album"&&norm(r.artist)===norm(a.artist)&&norm(r.album)===norm(a.album));const years=exact.filter(r=>a.year!==null&&r.year===a.year);if(years.length===1)return years[0];return years.length===0&&exact.length===1&&(a.year==null||exact[0].year==null)?exact[0]:null;}
 function shortDate(s){return new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"2-digit",year:"2-digit",timeZone:"America/Maceio"}).format(new Date(s));}
+function albumLinks(a){
+ const q=encodeURIComponent([a.artist,a.album,a.year].filter(Boolean).join(" "));
+ const row=el("div","album-links");row.setAttribute("role","group");row.setAttribute("aria-label",t("Buscar álbum para ouvir: ","Find album to listen: ")+a.artist+" — "+a.album);
+ for(const [name,url] of [["YouTube","https://www.youtube.com/results?search_query="+q],["YouTube Music","https://music.youtube.com/search?q="+q],["Spotify","https://open.spotify.com/search/"+q]]){
+  const link=el("a",null,name+" ↗");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.title=t("Buscar álbum no ","Search for album on ")+name;row.append(link);
+ }
+ return row;
+}
 function tile(a){
  const article=el("article","album-tile"),c=el("div","cover");c.setAttribute("aria-hidden","true");c.append(el("span","cover-placeholder","♫"));
  if(/^\/cover\/[a-f0-9]{64}$/.test(a.cover||"")){const img=el("img");img.src=new URL(a.cover,base).href;img.alt="";img.loading="lazy";img.decoding="async";img.width=250;img.height=250;img.addEventListener("error",()=>img.remove());c.append(img);}
  const title=el("h3",null,a.album),artist=el("p","tile-artist",[a.artist,a.year].filter(Boolean).join(" · ")),time=el("time","tile-date",shortDate(a.lastPlayedAt));time.dateTime=a.lastPlayedAt;time.title=t("Última audição","Last listened");
  article.append(c,title,artist,time);
  const r=reviewFor(a);if(r&&Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=10){const score=el("p","tile-rating",String(r.rating/2).replace(".",en?".":",")+"/5");score.setAttribute("aria-label",t("Minha avaliação: ","My rating: ")+score.textContent);article.append(score);}
+ article.append(albumLinks(a));
  return article;
 }
 function render(){

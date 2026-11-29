@@ -24,3 +24,5 @@
 @media(max-width:480px){.album-catalogue .album-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem .9rem}.album-catalogue .album-tile h3{font-size:.9rem}.album-catalogue .tile-artist{font-size:.77rem}}
 
 .catalogue-filters{display:flex;flex-wrap:wrap;gap:12px 20px;margin:12px 0 20px}.catalogue-filters label{display:flex;flex-direction:column;gap:5px;flex:1;min-width:130px;font-size:13px}.catalogue-filters select,.catalogue-pager button{font:inherit;font-size:16px;background:#14231f;color:#f4f3ed;border:1px solid #ffffff50;border-radius:3px;padding:9px 12px;max-width:100%}.catalogue-pager{display:flex;justify-content:center;margin:30px 0}.catalogue-pager button[hidden]{display:none}
+
+.album-catalogue .album-links{display:flex;flex-wrap:wrap;gap:3px 10px;margin:6px 0 0;font:11px/1.5 var(--sans);color:#c3cfca}.album-catalogue .album-links a{display:inline-flex;align-items:center;min-height:24px;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}.album-catalogue .album-links a:focus-visible{outline:2px solid var(--mineral);outline-offset:2px}
