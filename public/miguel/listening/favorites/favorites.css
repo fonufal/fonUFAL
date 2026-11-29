@@ -7,3 +7,14 @@
 .favorites .album-tile h3,.favorites .track-copy{overflow-wrap:anywhere}
 .favorites .catalogue-tools #count{max-width:35rem}
 .favorites .favorite-date{display:block;font-size:.72rem;color:#aeb7b2;margin:.3rem 0}
+
+/* Desktop favorites: balance the artwork with the full track record. */
+@media(min-width:641px){
+ .favorites #track-list .track{display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-areas:"art copy";gap:20px;align-items:start;padding:16px 0}
+ .favorites #track-list .track>.cover{grid-area:art;width:112px;height:112px;border-radius:3px;align-self:start}
+ .favorites #track-list .track>.track-copy{grid-area:copy;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title date" "meta meta" "links links";grid-template-rows:auto auto 1fr;column-gap:20px;row-gap:5px;min-width:0;min-height:112px;align-self:stretch}
+ .favorites #track-list .track-copy>strong{grid-area:title;line-height:1.3;margin:0}
+ .favorites #track-list .track-copy>small{grid-area:meta;line-height:1.45}
+ .favorites #track-list .track-copy>.favorite-date{grid-area:date;align-self:start;max-width:none;margin:0;text-align:right;white-space:nowrap;line-height:1.5;font-variant-numeric:tabular-nums}
+ .favorites #track-list .track-copy>.album-links{grid-area:links;align-self:end;margin:0;gap:3px 12px}
+}
