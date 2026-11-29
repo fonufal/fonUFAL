@@ -1,6 +1,65 @@
 
 (() => {
-  const isEnglish = document.documentElement.lang.toLowerCase().startsWith('en');
+  // Archive pages use the same numbered academic menu and unnumbered personal group.
+  // Resolve from this shared script so nested pages and GitHub Pages project paths work.
+  const root = new URL('./', document.currentScript.src);
+  const localPath = location.pathname.slice(root.pathname.length);
+  const archive = location.pathname.startsWith(root.pathname) && /^(cinema|listening|reading|visiting)\//.test(localPath);
+  if (archive) {
+    const en = document.documentElement.lang.toLowerCase().startsWith('en') || new URLSearchParams(location.search).get('lang') === 'en';
+    const header = document.querySelector('.site-header .header-inner');
+    if (header) {
+      header.classList.add('archive-header');
+      header.querySelectorAll('nav:not(.nav), .visit-back').forEach(el => el.classList.add('archive-local-nav'));
+      let button = header.querySelector('.menu-button');
+      if (!button) {
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'menu-button';
+        button.append(document.createElement('span'), document.createElement('span'));
+        header.append(button);
+      }
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-label', en ? 'Open menu' : 'Abrir menu');
+      let nav = document.querySelector('.mobile-nav');
+      if (!nav) {
+        nav = document.createElement('nav');
+        nav.className = 'mobile-nav';
+        header.closest('.site-header').after(nav);
+      }
+      nav.id = 'mobile-nav';
+      nav.setAttribute('aria-label', en ? 'Mobile navigation' : 'Navegação móvel');
+      nav.replaceChildren();
+      const link = (path, pt, english, number) => {
+        const a = document.createElement('a');
+        a.href = new URL(path, root).href;
+        if (number) {
+          const span = document.createElement('span');
+          span.textContent = number;
+          a.append(span);
+        }
+        a.append(document.createTextNode(en ? english : pt));
+        return a;
+      };
+      const academic = [
+        ['research.html','Pesquisa','Research'], ['projects.html','Projetos','Projects'],
+        ['publications.html','Publicações','Publications'], ['people.html','Pessoas','People'],
+        ['teaching.html','Ensino','Teaching'], ['service.html','Atuação','Service'],
+        ['resources.html','Recursos','Resources'], ['about.html','Sobre','About']
+      ];
+      academic.forEach(([path,pt,english],i) => nav.append(link((en ? 'en/' : '') + path, pt, english, String(i+1).padStart(2,'0'))));
+      const group = document.createElement('div');
+      group.className = 'mobile-personal';
+      const personal = link(en ? 'en/personal.html' : 'personal.html','Pessoal','Personal');
+      personal.className = 'mobile-personal-title';
+      const links = document.createElement('div');
+      links.className = 'mobile-personal-links';
+      [['cinema/','Vendo','Watching','?lang=en'],['listening/','Ouvindo','Listening','?lang=en'],['reading/','Lendo','Reading','en/'],['visiting/','Visitando','Visiting','en/']].forEach(([path,pt,english,suffix]) => links.append(link(path + (en ? suffix : ''),pt,english)));
+      group.append(personal,links);
+      nav.append(group);
+    }
+  }
+  const isEnglish = document.documentElement.lang.toLowerCase().startsWith('en') || (archive && new URLSearchParams(location.search).get('lang') === 'en');
   const menuLabels = isEnglish ? {open:'Open menu', close:'Close menu'} : {open:'Abrir menu', close:'Fechar menu'};
   const menuButton = document.querySelector('.menu-button');
   const mobileNav = document.querySelector('.mobile-nav');

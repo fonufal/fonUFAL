@@ -632,3 +632,10 @@ img,video{max-width:100%;height:auto}
 @media(max-width:360px){
  .personal-page .personal-entry .archive-entry-field{left:-23px;right:-23px}
 }
+
+/* Archive headers retain their local desktop links; mobile uses the shared site menu. */
+@media(max-width:1100px){
+ .archive-header .archive-local-nav{display:none}
+ .archive-header .menu-button{margin-left:auto}
+ .archive-header:has(.lang-link,.watch-lang) .menu-button{margin-left:0}
+}
