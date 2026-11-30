@@ -14,7 +14,7 @@ $("home").href=en?"../en/index.html":"../index.html"; $("about").href=en?"../en/
 let base,offset=0,nextOffset=null,busy=false,lastFresh=0,reviews=[],reviewArtwork=new Map(),reviewRenderKey=null,latestFeed=null,featureKey=null;
 const empty=(id,pt,eng)=>{$(id).textContent=t(pt,eng)};
 function element(tag,cls,str){const e=document.createElement(tag);if(cls)e.className=cls;if(str)e.textContent=str;return e}
-function cover(item){const c=element("div","cover"); c.setAttribute("aria-hidden","true");c.append(element("span","cover-placeholder","♫"));if(base && /^\/cover\/[a-f0-9]{64}$/.test(item.cover||"")){const img=document.createElement("img");img.src=new URL(item.cover,base).href;img.alt="";img.loading="lazy";img.addEventListener("error",()=>img.remove());c.append(img)}return c}
+function cover(item){const c=element("div","cover"); c.setAttribute("aria-hidden","true");c.append(element("span","cover-placeholder","♫"));if(base && /^\/cover\/[a-f0-9]{64}$/.test(item.cover||"")){MediaArtwork.mount(c,{type:"album",urls:[new URL(item.cover,base).href]})}return c}
 function date(s){if(!s)return "";const d=new Date(s);return Number.isFinite(d.valueOf())?new Intl.DateTimeFormat(en?"en-GB":"pt-BR",{dateStyle:"medium",timeStyle:"short"}).format(d):""}
 function historyDate(s){
  if(!s)return "";
