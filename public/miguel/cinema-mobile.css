@@ -44,3 +44,13 @@
  .mobile-nav .mobile-personal-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-left:42px;gap:0 16px}
  .mobile-nav .mobile-personal-links a{display:flex;font:inherit;font-size:14px;min-height:44px;padding:8px 0}
 }
+
+/* Match live playback poster to the recent viewing poster dimensions. */
+.hero .plex-live-record:not(.no-art){grid-template-columns:minmax(105px,200px) minmax(0,1fr);gap:23px}
+.hero .plex-live-record img{width:100%;aspect-ratio:2/3;max-height:none;object-fit:contain;object-position:center;background:#13201e;display:block}
+@media(max-width:760px){
+ .hero .plex-live-record:not(.no-art){grid-template-columns:minmax(80px,30%) minmax(0,1fr);gap:14px}
+}
+@media(max-width:360px){
+ .hero .plex-live-record:not(.no-art){grid-template-columns:88px minmax(0,1fr);gap:10px}
+}
