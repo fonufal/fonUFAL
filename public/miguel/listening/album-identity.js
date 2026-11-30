@@ -1,0 +1,35 @@
+/* Album identity, distinct from track credits. Explicit catalogue corrections and conservative guest-credit matching. */
+(function(root){
+"use strict";
+const norm=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[’‘]/g,"'").replace(/[\u2010-\u2015]/g,"-").trim().replace(/\s+/g," ");
+const rules=new Map();
+function rule(title,artist,aliases){rules.set(norm(title),{artist,aliases:aliases?aliases.map(norm):null});}
+rule("Morte e Vida Severina","Airton Barbosa",["Airton Barbosa","Elenco do Teatro da Universidade Católica de São Paulo","Jofre Soares","Airton Barbosa / Chico Buarque","Elba Ramalho & Tânia Alves","Elba Ramalho feat. José Drumont","José Drumont & Jofre Soares"]);
+rule("The Miseducation of Lauryn Hill","Lauryn Hill",["Ms. Lauryn Hill","Lauryn Hill","Lauryn Hill Feat. Mary J. Blige","Lauryn Hill Feat. Carlos Santana","Lauryn Hill feat. D’Angelo"]);
+for(const title of ["Songbook Antônio Carlos Jobim","Dorival Caymmi Songbook","Vinicius de Moraes Songbook","Songbook João Bosco","Songbook Ary Barroso","João Donato Songbook","Braguinha Songbook","Edu Lobo Songbook","Songbook Marcos Valle","Songbook Carlos Lyra","O Pulso Ainda Pulsa - Tributo aos Titãs","Maysa - Esta Chama Que Não Vai Passar (Homenagem)","Das Verdades Que Eu Sabia","Melopéia: Sonetos Musicados","Tributo Amor Maior - Antonio Marcos","Coitadinha Bem Feito: as músicas de Ângela Rô Rô","Agenor - Canções de Cazuza","Coletânea Re-Trato Los Hermanos musicoteca - Disco 2","Coletânea Re-Trato Los Hermanos musicoteca - Disco 1","A Tribute to Caetano Veloso","Belchior Blues","Triângulo sem bermudas","Brizzi do Brasil","Wild At Heart","Summer Terminology Mix Mania 2002","Les Chansons D’amour","E volto pra curtir","Cais","Ainda Somos os Mesmos","Tropicália Ou Panis Et Circensis","Saltimbancos Trapalhões","Quando O Carnaval Chegar","The Crying Game","Songs About Sadness","Bicho de Sete Cabeças OST"])rule(title,"Various Artists");
+for(const [title,artist,aliases] of [
+["Logical Progression","LTJ Bukem",["LTJ Bukem","Chameleon","PFM","Aquarius & Tayla","Peshay","Funky Technicians","Forme","Frank De Wulf","Axis","JMJ & Flytronix","Seba & Lotek","Photek","DJ Trace","Universal","DJ Crystl"]],
+["Zizi Possi - Miscelânea","Zizi Possi"],["Só Um é Muito Só","Fabio Tagliaferri"],["Pessoal do Ceará","Ednardo, Amelinha e Belchior"],["Doggystyle","Snoop Dogg"],["Liquid Swords","GZA/Genius"],["D.o.A. The Third and Final Report","Throbbing Gristle"],["The Hits / The B‐Sides","Prince"],["Onqotô","Various Artists"],["Eldorado","Belchior, Larbanois & Carrero e Laura Canoura"],
+["Uma canção pelo ar","Cida Moreira",["Cida Moreira","Cida Moreyra"]],["ABOLERADO BLUES","Cida Moreira",["Cida Moreira","Cida Moreyra"]],
+["Turning 7\"","Antony and the Johnsons",["Anthony & The Johnsons","Antony and the Johnsons"]],["The Message","Grandmaster Flash & The Furious Five",["Grandmaster Flash & The Furious Five","Grandmaster Flash and The Furious Five"]],["Midnight Ride","Paul Revere & The Raiders",["Paul Revere and the Raiders","Paul Revere & The Raiders"]],["Mermaid Avenue","Billy Bragg & Wilco",["Billy Bragg","Billy Bragg & Wilco"]],["Me Dá Teu Caneco...","Cinderela",["Cinderela","Cinderella"]],["Love Symbol","Prince and the New Power Generation",["Prince","Prince and the New Power Generation"]],["Milton","Mônica Salmaso",["Mônica Salmaso","Mônica Salmaso, André Mehmari"]],["Moon Safari","Air",["Air","Air & Beth Hirsch"]],["Olhos de Onda (Ao Vivo)","Adriana Calcanhotto",["Adriana Calcanhotto","Adriana Calcanhoto"]],["This Girl's in Love with You","Aretha Franklin",["Aretha Franklin","Aretha Franklin (H)"]],["Identidad","Olívia Byington",["Olivia Byington","Olívia Byington"]],["Hunting High and Low","a-ha",["a-ha","a‐ha"]],["Fear and Whiskey","The Mekons",["The Mekons","Mekons"]],["Beauty and the Beat","The Go-Go's",["The Go-Go's","Go Go's"]],["Ella in Rome: The Birthday Concert","Ella Fitzgerald",["Ella Fitzgerald","Norman Granz"]],["Darkdancer","Les Rythmes Digitales",["Les Rythmes Digitales","Whirlpool Productions"]],["Maggot Brain","Funkadelic",["Funkadelic","U.S. Music With Funkadelic"]],["Parabelo","Tom Zé & Zé Miguel Wisnik",["Tom Zé & Zé Miguel Wisnik","Tom Zé, Zé Miguel Wisnik & Arnaldo Antunes"]],["Live At Winterland ’68","Janis Joplin with Big Brother And The Holding Company",["Big Brother & The Holding Company","Janis Joplin with Big Brother And The Holding Company","Janis Joplin"]],["Pequeno Cidadão","Pequeno Cidadão",["Pequeno Cidadão","Arnaldo Antunes"]],["Sing Song Swing","Ella Fitzgerald",["Ella Fitzgerald","Various Artists"]],["Sent from my phone...","Various Artists",["Tim Buckley","The Renegades"]]
+])rule(title,artist,aliases);
+function explicit(a){const r=rules.get(norm(a.album));if(!r)return null;if(r.aliases&&!r.aliases.includes(norm(a.artist))&&norm(r.artist)!==norm(a.artist))return null;return r.artist;}
+const guest=/\s+(?:feat(?:uring)?\.?|ft\.?|with|com|vs\.?|e|and|&)\s+|,\s+/iu;
+function merge(rows){
+ const byTitle=new Map(),out=[];
+ for(const a of rows){if(!a||!a.album||!a.artist)continue;const k=norm(a.album);if(!byTitle.has(k))byTitle.set(k,[]);byTitle.get(k).push(a);}
+ for(const list of byTitle.values()){
+  const artists=new Map();for(const a of list){const k=norm(a.artist);if(!artists.has(k))artists.set(k,a.artist);}
+  const groups=new Map();
+  for(const a of list){const prefix=a.artist.split(guest)[0].trim(),base=artists.get(norm(prefix)),artist=explicit(a)||base||artists.get(norm(a.artist)),k=norm(artist);if(!groups.has(k))groups.set(k,{artist,rows:[]});groups.get(k).rows.push(a);}
+  for(const g of groups.values()){
+   const known=[...new Set(g.rows.map(a=>a.year).filter(y=>Number.isInteger(y)&&y>=1000&&y<=9999))];
+   const buckets=new Map();for(const a of g.rows){const y=Number.isInteger(a.year)&&a.year>=1000&&a.year<=9999?a.year:known.length===1?known[0]:null;if(!buckets.has(y))buckets.set(y,[]);buckets.get(y).push(a);}
+   for(const [year,items] of buckets){const sorted=[...items].sort((a,b)=>Date.parse(b.lastPlayedAt)-Date.parse(a.lastPlayedAt));const representative=sorted.find(a=>norm(a.artist)===norm(g.artist))||sorted[0],art=sorted.find(a=>a.cover&&norm(a.artist)===norm(g.artist))||sorted.find(a=>a.cover);out.push({...representative,artist:g.artist,year,lastPlayedAt:sorted[0].lastPlayedAt,trackPlays:items.reduce((n,a)=>n+(Number.isFinite(a.trackPlays)?a.trackPlays:0),0),cover:art?.cover||null,artistAliases:[...new Set([g.artist,...items.flatMap(a=>a.artistAliases||[a.artist])]) ]});}
+  }
+ }
+ return out.sort((a,b)=>Date.parse(b.lastPlayedAt)-Date.parse(a.lastPlayedAt)||a.artist.localeCompare(b.artist)||a.album.localeCompare(b.album));
+}
+function matches(a,r){return norm(a.album)===norm(r.album)&&[a.artist,...(a.artistAliases||[])].some(x=>norm(x)===norm(r.artist));}
+root.ListeningAlbums=Object.freeze({merge,matches,norm});
+})(globalThis);

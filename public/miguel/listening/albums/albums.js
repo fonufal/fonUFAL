@@ -7,12 +7,12 @@ $("home").href=en?"../../en/index.html":"../../index.html";$("personal").href=en
 let base,albums=[],reviews=[],busy=false,renderKey=null,loaded=false,limit=60;
 const el=(tag,cls,content)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(content!==undefined)e.textContent=content;return e};
 const norm=s=>String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().trim().replace(/\s+/g," ");
-function filtered(rows,query){const words=norm(query).split(" ").filter(Boolean),year=$("year-filter").value,rating=$("rating-filter").value;return rows.filter(a=>{const score=reviewFor(a)?.rating;return words.every(w=>norm([a.artist,a.album,a.year].join(" ")).includes(w))&&(!year||(year==="unknown"?a.year==null:String(a.year)===year))&&(!rating||(rating==="unrated"?score==null:rating==="rated"?score!=null:score!=null&&score>=Number(rating)));});}
+function filtered(rows,query){const words=norm(query).split(" ").filter(Boolean),year=$("year-filter").value,rating=$("rating-filter").value;return rows.filter(a=>{const score=reviewFor(a)?.rating;return words.every(w=>norm([a.artist,...(a.artistAliases||[]),a.album,a.year].join(" ")).includes(w))&&(!year||(year==="unknown"?a.year==null:String(a.year)===year))&&(!rating||(rating==="unrated"?score==null:rating==="rated"?score!=null:score!=null&&score>=Number(rating)));});}
 function options(select,items){const previous=select.value;select.replaceChildren(...items.map(([v,l])=>{const o=el("option",null,l);o.value=v;return o}));if(items.some(([v])=>v===previous))select.value=previous;}
 $("year-label").textContent=t("Ano de lançamento","Release year");$("rating-label").textContent=t("Avaliação","Rating");
 options($("rating-filter"),[["",t("Todas","All")],["rated",t("Avaliados","Rated")],["9",t("4,5–5","4.5–5")],["8",t("4–5","4–5")],["unrated",t("Sem avaliação","Unrated")]]);
 function updateYears(){options($("year-filter"),[["",t("Todos os anos","All years")],...[...new Set(albums.map(a=>a.year).filter(Number.isInteger))].sort((a,b)=>b-a).map(y=>[String(y),String(y)]),...(albums.some(a=>a.year==null)?[["unknown",t("Ano desconhecido","Unknown year")]]:[])]);}
-function reviewFor(a){const exact=reviews.filter(r=>(r.kind||"album")==="album"&&norm(r.artist)===norm(a.artist)&&norm(r.album)===norm(a.album));const years=exact.filter(r=>a.year!==null&&r.year===a.year);if(years.length===1)return years[0];return years.length===0&&exact.length===1&&(a.year==null||exact[0].year==null)?exact[0]:null;}
+function reviewFor(a){const exact=reviews.filter(r=>(r.kind||"album")==="album"&&ListeningAlbums.matches(a,r));const years=exact.filter(r=>a.year!==null&&r.year===a.year);if(years.length===1)return years[0];return years.length===0&&exact.length===1&&(a.year==null||exact[0].year==null)?exact[0]:null;}
 function shortDate(s){return new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"2-digit",year:"2-digit",timeZone:"America/Maceio"}).format(new Date(s));}
 function albumLinks(a){
  const q=encodeURIComponent([a.artist,a.album,a.year].filter(Boolean).join(" "));
@@ -45,7 +45,7 @@ async function refresh(){
  if(busy||!base)return;busy=true;
  try{const r=await fetch(new URL("/api/albums",base),{cache:"no-store",signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error("feed");
  const d=await r.json();if(d.version!==1||!Array.isArray(d.albums)||!d.albums.every(validAlbum))throw Error("invalid");
- albums=d.albums;loaded=true;updateYears();render();$("error").hidden=true;
+ albums=ListeningAlbums.merge(d.albums);loaded=true;updateYears();render();$("error").hidden=true;
  }catch{$("error").textContent=loaded?t("Atualização temporariamente indisponível; exibindo a última consulta.","Refresh temporarily unavailable; displaying the last successful fetch."):t("Catálogo temporariamente indisponível. Tente recarregar a página.","Catalogue temporarily unavailable. Try refreshing the page.");$("error").hidden=false;if(!loaded)$("count").textContent=t("Aguardando catálogo","Waiting for catalogue");}
  finally{busy=false;$("album-grid").setAttribute("aria-busy","false");}
 }
