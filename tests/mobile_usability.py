@@ -8,6 +8,9 @@ from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 PAGES=["index.html","research.html","projects.html","publications.html","people.html","teaching.html","service.html","resources.html","about.html"]
 PAGES=PAGES+["en/"+p for p in PAGES]+["cinema/index.html","cinema/stats.html","cinema/credits.html"]
+MEDIA=["cinema/index.html?view=gallery","cinema/index.html?view=directors","cinema/index.html?lang=en&view=gallery","cinema/index.html?lang=en&view=directors","cinema/favorites/index.html","listening/index.html","listening/albums/index.html","listening/artists/index.html","listening/reviews/index.html","listening/favorites/index.html","listening/stats/index.html","reading/index.html","reading/en/index.html","visiting/index.html","visiting/en/index.html"]
+MEDIA += [p+"?lang=en" for p in MEDIA if p.startswith(("listening/","cinema/favorites/"))]
+PAGES += MEDIA
 WIDTHS=[320,375,390,430,768,1024,1440]
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(ROOT/"public")))
 Thread(target=server.serve_forever,daemon=True).start()
@@ -20,14 +23,15 @@ def check(page,path,width):
     page.route("**/*",lambda route:route.continue_() if route.request.url.startswith(base) else route.abort())
     response=page.goto(base+path,wait_until="load")
     assert response and response.ok,"Page response failed"
-    page.locator("h1").wait_for()
+    expect(page.locator("h1:visible")).to_have_count(1)
+    page.locator("h1:visible").wait_for()
     page.evaluate("document.fonts.ready")
     width_info=page.evaluate("""() => {
       const w=document.documentElement.clientWidth;
       return {w,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('main *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>w+2&&getComputedStyle(e).position!=='absolute'}).slice(0,8).map(e=>e.tagName+'.'+String(e.className).slice(0,80))}
     }""")
     assert width_info["scroll"]<=width_info["w"]+2, str(width_info)
-    if path!="cinema/credits.html" and width<=1100:
+    if path!="cinema/credits.html" and width<=1100 and (path not in MEDIA or page.locator(".menu-button").count()):
         btn=page.locator(".menu-button")
         expect(btn).to_be_visible()
         box=btn.bounding_box()
@@ -56,6 +60,15 @@ def check(page,path,width):
         if filters.count()>1:
             filters.nth(1).click()
             expect(filters.nth(1)).to_have_attribute("aria-pressed","true")
+    if "view=directors" in path:
+        first=page.locator("#director-index a").first
+        expect(first).to_be_visible()
+        first.click()
+        expect(page.locator("#gallery-grid article").first).to_be_visible()
+    if "view=gallery" in path:
+        expect(page.locator("#gallery-grid article").first).to_be_visible()
+    if path in MEDIA or path=="cinema/index.html":
+        assert page.evaluate("""() => [...document.querySelectorAll('img[data-artwork-type]')].every(i=>{const k=i.dataset.artworkType;return k==='book'||k==='place'||(k==='album'||k==='track'?i.width===i.height||i.getAttribute('width')===i.getAttribute('height'):Number(i.getAttribute('width'))*3===Number(i.getAttribute('height'))*2)})"""), "Artwork proportions inconsistent"
     assert not errors, "; ".join(errors)
 
 try:
