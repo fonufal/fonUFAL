@@ -1,6 +1,6 @@
 const en=new URLSearchParams(location.search).get("lang")==="en";
 const t=(pt,eng)=>en?eng:pt, $=id=>document.getElementById(id);
-const labels={"personal":["Pessoal","Personal"],"listening":["Ouvindo","Listening"],"eyebrow":["ARQUIVO PESSOAL / MÚSICA","PERSONAL ARCHIVE / MUSIC"],"page-title":["Álbuns ouvidos","Albums listened to"],"intro":["Um percurso musical em capas.","A musical journey in covers."],"back":["← Voltar a Ouvindo","← Back to Listening"],"catalogue-title":["Todos os álbuns","All albums"],"search-label":["Buscar artista ou álbum","Search artist or album"],"source":["Fonte: Plex / Plexamp","Source: Plex / Plexamp"]};
+const labels={"personal":["Pessoal","Personal"],"listening":["Ouvindo","Listening"],"eyebrow":["ARQUIVO PESSOAL / MÚSICA","PERSONAL ARCHIVE / MUSIC"],"page-title":["Álbuns ouvidos","Albums listened to"],"intro":["Um percurso musical em capas.","A musical journey in covers."],"back":["← Voltar a Ouvindo","← Back to Listening"],"catalogue-title":["Todos os álbuns","All albums"],"search-label":["Buscar artista ou álbum","Search artist or album"],"source":["Fonte: Plex / Last.fm","Source: Plex / Last.fm"]};
 for(const [id,v] of Object.entries(labels))$(id).textContent=t(...v);
 document.documentElement.lang=en?"en":"pt-BR";document.title=t("Álbuns ouvidos","Albums listened to")+" — Miguel Oliveira Jr.";
 $("home").href=en?"../../en/index.html":"../../index.html";$("personal").href=en?"../../en/personal.html":"../../personal.html";$("listening").href=$("back").href=en?"../?lang=en":"../";$("language").href=en?"./":"?lang=en";$("language").textContent=en?"PT":"EN";$("language").lang=$("language").hreflang=en?"pt-BR":"en";$("search").placeholder=t("Artista, álbum ou ano","Artist, album or year");$("catalogue-section").setAttribute("aria-label",t("Catálogo de álbuns","Album catalogue"));
@@ -26,7 +26,7 @@ function tile(a){
  const article=el("article","album-tile"),c=el("div","cover");c.setAttribute("aria-hidden","true");c.append(el("span","cover-placeholder","♫"));
  if(/^\/cover\/[a-f0-9]{64}$/.test(a.cover||"")){const img=el("img");img.src=new URL(a.cover,base).href;img.alt="";img.loading="lazy";img.decoding="async";img.width=250;img.height=250;img.addEventListener("error",()=>img.remove());c.append(img);}
  const title=el("h3",null,a.album),artist=el("p","tile-artist",[a.artist,a.year].filter(Boolean).join(" · ")),time=el("time","tile-date",shortDate(a.lastPlayedAt));time.dateTime=a.lastPlayedAt;time.title=t("Última audição","Last listened");
- article.append(c,title,artist,time);
+ const link=el("a","text-link",a.artist);link.href="../artists/?"+new URLSearchParams({...en&&{lang:"en"},artist:a.artist});artist.replaceChildren(link);if(a.year)artist.append(document.createTextNode(" · "+a.year));article.append(c,title,artist,time);
  const r=reviewFor(a);if(r&&Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=10){const score=el("p","tile-rating",String(r.rating/2).replace(".",en?".":",")+"/5");score.setAttribute("aria-label",t("Minha avaliação: ","My rating: ")+score.textContent);article.append(score);}
  article.append(albumLinks(a));
  return article;
