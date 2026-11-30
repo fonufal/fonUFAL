@@ -6,6 +6,7 @@ on:
     paths:
       - 'public/miguel/**'
       - 'tests/mobile_usability.py'
+      - 'scripts/audit-media-artwork.mjs'
       - '.github/workflows/mobile-usability.yml'
 permissions:
   contents: read
@@ -24,9 +25,15 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium webkit
       - run: python tests/mobile_usability.py
+  artwork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        if: always()
         with:
           node-version: 22
-      - run: node scripts/audit-media-artwork.mjs
-        if: always()
+      - name: Audit public artwork
+        env:
+          FULL_ARTWORK_AUDIT: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Run full media audit')) && '1' || '0' }}
+        run: node scripts/audit-media-artwork.mjs
