@@ -1,4 +1,5 @@
-const {test}=require("node:test"),assert=require("node:assert/strict"),{mount}=require("../public/miguel/media-artwork.js");
+const {test,before}=require("node:test"),assert=require("node:assert/strict");
+let mount;before(async()=>{await import("../public/miguel/media-artwork.js");mount=globalThis.MediaArtwork.mount;});
 function fixture(){const img={dataset:{},addEventListener(_,fn){this.fail=fn},remove(){this.removed=true}};return {img,c:{ownerDocument:{baseURI:"https://example.org/site/",createElement:()=>img},append(x){this.child=x}}}}
 test("film uses portrait and retries in order, with deduplication",()=>{const {c,img}=fixture();mount(c,{type:"movie",urls:["a.jpg","a.jpg","https://example.org/b.jpg"]});assert.equal(img.width/img.height,2/3);assert.equal(img.src,"https://example.org/site/a.jpg");img.fail();assert.equal(img.src,"https://example.org/b.jpg");img.fail();assert.equal(img.removed,true)});
 test("album square, book edition preserves intrinsic dimensions",()=>{let f=fixture();mount(f.c,{type:"album",urls:["cover.jpg"]});assert.equal(f.img.width,f.img.height);f=fixture();mount(f.c,{type:"book",urls:["book.jpg"]});assert.equal(f.img.width,undefined)});
