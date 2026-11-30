@@ -7,7 +7,7 @@
   const doc=container.ownerDocument;
   const candidates=[...new Set(urls.flatMap(raw=>{
    if(typeof raw!=="string"||!raw.trim())return [];
-   try{const u=new URL(raw,doc.baseURI);return u.protocol==="https:"&&!u.username&&!u.password?[u.href]:[]}catch{return []}
+   try{const u=new URL(raw,doc.baseURI);const base=new URL(doc.baseURI);const local=u.protocol==="http:"&&u.origin===base.origin&&["localhost","127.0.0.1","[::1]"].includes(u.hostname);return (u.protocol==="https:"||local)&&!u.username&&!u.password?[u.href]:[]}catch{return []}
   }))];
   if(!candidates.length){onFailure?.();return null}
   const img=doc.createElement("img");
