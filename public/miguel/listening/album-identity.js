@@ -15,7 +15,7 @@ for(const [title,artist,aliases] of [
 ])rule(title,artist,aliases);
 function explicit(a){const r=rules.get(norm(a.album));if(!r)return null;if(r.aliases&&!r.aliases.includes(norm(a.artist))&&norm(r.artist)!==norm(a.artist))return null;return r.artist;}
 const guest=/\s+(?:feat(?:uring)?\.?|ft\.?|with|com|vs\.?|e|and|&)\s+|,\s+/iu;
-function merge(rows){
+function groups(rows){
  const byTitle=new Map(),out=[];
  for(const a of rows){if(!a||!a.album||!a.artist)continue;const k=norm(a.album);if(!byTitle.has(k))byTitle.set(k,[]);byTitle.get(k).push(a);}
  for(const list of byTitle.values()){
@@ -25,11 +25,13 @@ function merge(rows){
   for(const g of groups.values()){
    const known=[...new Set(g.rows.map(a=>a.year).filter(y=>Number.isInteger(y)&&y>=1000&&y<=9999))];
    const buckets=new Map();for(const a of g.rows){const y=Number.isInteger(a.year)&&a.year>=1000&&a.year<=9999?a.year:known.length===1?known[0]:null;if(!buckets.has(y))buckets.set(y,[]);buckets.get(y).push(a);}
-   for(const [year,items] of buckets){const sorted=[...items].sort((a,b)=>Date.parse(b.lastPlayedAt)-Date.parse(a.lastPlayedAt));const representative=sorted.find(a=>norm(a.artist)===norm(g.artist))||sorted[0],art=sorted.find(a=>a.cover&&norm(a.artist)===norm(g.artist))||sorted.find(a=>a.cover);out.push({...representative,artist:g.artist,year,lastPlayedAt:sorted[0].lastPlayedAt,trackPlays:items.reduce((n,a)=>n+(Number.isFinite(a.trackPlays)?a.trackPlays:0),0),cover:art?.cover||null,artistAliases:[...new Set([g.artist,...items.flatMap(a=>a.artistAliases||[a.artist])]) ]});}
+   for(const [year,items] of buckets){const sorted=[...items].sort((a,b)=>Date.parse(b.lastPlayedAt)-Date.parse(a.lastPlayedAt));const representative=sorted.find(a=>norm(a.artist)===norm(g.artist))||sorted[0];const primary=sorted.filter(a=>a.cover&&norm(a.artist)===norm(g.artist)),all=primary.length?primary:sorted.filter(a=>a.cover);const covers=[...new Set(all.map(a=>a.cover))];out.push({album:{...representative,artist:g.artist,year,lastPlayedAt:sorted[0].lastPlayedAt,trackPlays:items.reduce((n,a)=>n+(Number.isFinite(a.trackPlays)?a.trackPlays:0),0),cover:covers.length===1?covers[0]:null,artistAliases:[...new Set([g.artist,...items.flatMap(a=>a.artistAliases||[a.artist])]) ]},members:items});}
   }
  }
- return out.sort((a,b)=>Date.parse(b.lastPlayedAt)-Date.parse(a.lastPlayedAt)||a.artist.localeCompare(b.artist)||a.album.localeCompare(b.album));
+ return out.sort((a,b)=>Date.parse(b.album.lastPlayedAt)-Date.parse(a.album.lastPlayedAt)||a.album.artist.localeCompare(b.album.artist)||a.album.album.localeCompare(b.album.album));
 }
-function matches(a,r){return norm(a.album)===norm(r.album)&&[a.artist,...(a.artistAliases||[])].some(x=>norm(x)===norm(r.artist));}
-root.ListeningAlbums=Object.freeze({merge,matches,norm});
+function merge(rows){return groups(rows).map(g=>g.album);}
+function matches(a,r){return norm(a.album)===norm(r.album)&&([a.artist,...(a.artistAliases||[])].some(x=>norm(x)===norm(r.artist))||norm(explicit(r))===norm(a.artist)&&!!explicit(r));}
+function resolve(rows,r){const candidates=rows.filter(a=>matches(a,r)),exact=r.year?candidates.filter(a=>a.year===r.year):[];if(exact.length===1)return exact[0];return !exact.length&&candidates.length===1&&(!r.year||!candidates[0].year)?candidates[0]:null;}
+root.ListeningAlbums=Object.freeze({version:2,groups,merge,matches,resolve,norm,explicit});
 })(globalThis);
