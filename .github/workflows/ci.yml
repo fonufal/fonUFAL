@@ -15,5 +15,5 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: node --test scripts/media-artwork.test.cjs
+      - run: node --test scripts/media-artwork.test.cjs scripts/album-identity.test.mjs
       - run: npm run build
