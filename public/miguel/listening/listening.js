@@ -91,14 +91,16 @@ function trackLinks(item){
  return row;
 }
 function playbackState(data,nowMs=Date.now(),unavailable=false){
- const fresh=!unavailable&&Array.isArray(data?.now)&&Number.isFinite(Date.parse(data.checkedAt))&&nowMs-Date.parse(data.checkedAt)<=60000;
+ const age=nowMs-Date.parse(data?.checkedAt);
+ const fresh=!unavailable&&Array.isArray(data?.now)&&Number.isFinite(age)&&age>=-10000&&age<=60000;
  const current=fresh?data.now.find(r=>r&&r.track):null;
  if(current)return {state:"playing",item:current};
  const last=data?.history?.find(r=>r&&r.track&&Number.isFinite(Date.parse(r.playedAt)))||null;
  return {state:fresh?"idle":"unknown",item:last};
 }
 function featureDate(s){
- return new Intl.DateTimeFormat(en?"en-GB":"pt-BR",{dateStyle:"long",timeStyle:"short",timeZone:"America/Maceio"}).format(new Date(s))+" (UTC−3)";
+ const display=historyDate(s);
+ return display ? display+" (UTC−3)" : "";
 }
 function renderFeature(data,unavailable=false){
  const {state,item}=playbackState(data,Date.now(),unavailable);
@@ -130,4 +132,4 @@ async function get(n){const u=new URL("/api",base);u.searchParams.set("offset",n
 async function refresh(){if(busy||!base)return;busy=true;try{const d=await get(0);lastFresh=Date.parse(d.checkedAt);latestFeed=d;rememberArtwork([...(Array.isArray(d.now)?d.now:[]),...d.history]);renderReviews();renderFeature(d);renderRecent(d);if(offset===0)renderHistory(d);$("status").textContent=t("Registro consultado: ","Feed checked: ")+date(d.checkedAt)}catch{empty("status","Plex temporariamente indisponível.","Plex temporarily unavailable.");renderFeature(latestFeed,true)}finally{busy=false}}
 async function go(n){if(busy||n<0)return;busy=true;try{const d=await get(n);offset=n;rememberArtwork(d.history);renderReviews();renderHistory(d)}catch{empty("status","Não foi possível carregar esta página.","Could not load this page.")}finally{busy=false}}
 $("prev").onclick=()=>go(offset-30);$("next").onclick=()=>{if(nextOffset!==null)go(nextOffset)};
-async function start(){await loadReviews();try{const r=await fetch("./config.json",{cache:"no-store"});if(!r.ok)throw Error();const c=await r.json();if(!c.endpoint)throw Error();const u=new URL(c.endpoint);if(u.protocol!=="https:"||u.username||u.password||u.search||u.hash||u.pathname!=="/")throw Error();base=u;renderReviews();await refresh();setInterval(refresh,20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});setInterval(()=>{if(Date.now()-lastFresh>60000)renderFeature(latestFeed,true)},5000)}catch{empty("status","Sincronização ainda não ativada.","Synchronization not yet enabled.");for(const id of ["now","albums","history"])empty(id,"Aguardando integração.","Awaiting integration.")}}start();
+async function start(){await loadReviews();try{const r=await fetch("./config.json",{cache:"no-store"});if(!r.ok)throw Error();const c=await r.json();if(!c.endpoint)throw Error();const u=new URL(c.endpoint);if(u.protocol!=="https:"||u.username||u.password||u.search||u.hash||u.pathname!=="/")throw Error();base=u;renderReviews();await refresh();setInterval(()=>{if(!document.hidden)refresh()},20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});setInterval(()=>{if(Date.now()-lastFresh>60000)renderFeature(latestFeed,true)},5000)}catch{empty("status","Sincronização ainda não ativada.","Synchronization not yet enabled.");for(const id of ["now","albums","history"])empty(id,"Aguardando integração.","Awaiting integration.")}}start();
