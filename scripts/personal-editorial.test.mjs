@@ -31,3 +31,13 @@ test('visiting displays only approved ratings, strict review language and existi
   for(const row of json('visiting/reviews.json').filter(r=>r.mapsUrl))assert.ok(mapUrl(row.mapsUrl));
  }
 });
+
+test('favorite snapshots are explicitly dated, not current Plex state, and refresh no faster than 15 minutes',()=>{
+ for(const route of ['listening','cinema']){
+  const source=readFileSync(new URL('../public/miguel/'+route+'/favorites/favorites.js',import.meta.url),'utf8');
+  assert.match(source,/lastRefresh<900000/);
+  assert.match(source,/lastArt<900000/);
+  assert.match(source,/selection published on/i);
+  assert.match(source,/Plex state|current update not verified/i);
+ }
+});
