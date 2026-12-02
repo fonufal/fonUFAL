@@ -117,13 +117,7 @@ function renderFeature(data,unavailable=false){
  c.append(artistNode(item,"feature-artist"));
  c.append(element("p","feature-track",item.track));
  const links=trackLinks(item);if(links)c.append(links);
- if((state==="playing"||state==="paused")&&Number.isFinite(item.positionMs)&&Number.isFinite(item.durationMs)&&item.durationMs>0&&item.positionMs>=0){
-  const progress=element("progress","feature-progress");
-  progress.max=item.durationMs;progress.value=Math.min(item.positionMs,item.durationMs);
-  progress.setAttribute("aria-label",item.estimated?t("Progresso estimado","Estimated progress"):t("Progresso reportado","Reported progress"));
-  if(item.estimated)c.append(element("small","feature-estimated",t("Progresso estimado","Estimated progress")));
-  c.append(progress);
- }
+ if(state==="playing"||state==="paused")window.MediaProgress?.mount(c,item,data?.checkedAt,en);
  if(state==="idle"||state==="unknown"){
   const stamp=element("time","feature-date",featureDate(item.playedAt));stamp.dateTime=item.playedAt;c.append(stamp);
   if(item.source==="inferred")c.append(element("small","feature-estimated",t("Audição estimada","Estimated listen")));
