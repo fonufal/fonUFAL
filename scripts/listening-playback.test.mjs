@@ -34,3 +34,15 @@ test('pause and expiration do not turn into a current play',()=>{
  assert.equal(playbackState(data,now+5000).state,'idle');
  assert.equal(playbackState(data,now+5000).item,last);
 });
+
+const utility=readFileSync(new URL('../public/miguel/media-progress.js',import.meta.url),'utf8');
+test('shared progress reports separately, estimates playing only and freezes on pause',()=>{
+ const ctx={window:{}};runInNewContext(utility,ctx);
+ const p=ctx.window.MediaProgress,stamp='2026-12-02T12:00:00Z',then=Date.parse(stamp)+4000;
+ const current={durationMs:7000000,positionMs:3000000,estimated:true,expiresAt:'2026-12-02T13:00:00Z'};
+ assert.equal(p.reading(current,stamp,then).position,3004000);
+ assert.equal(p.reading({...current,state:'paused'},stamp,then).position,3000000);
+ assert.equal(p.reading({...current,positionMs:null},stamp,then).position,null);
+ assert.equal(p.reading({positionMs:3000},stamp,then).duration,null);
+ assert.equal(p.clock(3700000),'1:01:40');
+});
