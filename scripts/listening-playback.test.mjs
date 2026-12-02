@@ -25,3 +25,12 @@ test('a stale, unavailable or implausibly future feed is not live',()=>{
  assert.equal(playbackState({...data,checkedAt:'2026-12-02T12:00:03Z'},now).state,'playing');
  assert.equal(playbackState({...data,checkedAt:'2026-12-02T12:00:03Z'},now,true).state,'unknown');
 });
+
+test('pause and expiration do not turn into a current play',()=>{
+ const now=Date.parse('2026-12-02T12:00:00Z');
+ const last={track:'History',playedAt:'2026-12-01T22:00:00Z'};
+ const data={checkedAt:'2026-12-02T11:59:58Z',now:[{track:'Paused example',state:'paused',expiresAt:'2026-12-02T12:00:04Z'}],history:[last]};
+ assert.equal(playbackState(data,now).state,'paused');
+ assert.equal(playbackState(data,now+5000).state,'idle');
+ assert.equal(playbackState(data,now+5000).item,last);
+});

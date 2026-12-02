@@ -93,8 +93,8 @@ function trackLinks(item){
 function playbackState(data,nowMs=Date.now(),unavailable=false){
  const age=nowMs-Date.parse(data?.checkedAt);
  const fresh=!unavailable&&Array.isArray(data?.now)&&Number.isFinite(age)&&age>=-10000&&age<=60000;
- const current=fresh?data.now.find(r=>r&&r.track):null;
- if(current)return {state:"playing",item:current};
+ const current=fresh?data.now.find(r=>r&&r.track&&(!r.expiresAt||Date.parse(r.expiresAt)>nowMs)):null;
+ if(current)return {state:current.state==="paused"?"paused":"playing",item:current};
  const last=data?.history?.find(r=>r&&r.track&&Number.isFinite(Date.parse(r.playedAt)))||null;
  return {state:fresh?"idle":"unknown",item:last};
 }
@@ -106,7 +106,7 @@ function renderFeature(data,unavailable=false){
  const {state,item}=playbackState(data,Date.now(),unavailable);
  const key=JSON.stringify([state,item,Boolean(base)]);if(featureKey===key)return;featureKey=key;
  const container=$("now"),heading=$("now-title"),indicator=$("playback-indicator"),note=$("playback-note");
- heading.textContent=state==="playing"?t("Em reprodução","Now playing"):t("Última reprodução","Last played");
+ heading.textContent=state==="playing"?t("Em reprodução","Now playing"):state==="paused"?t("Em pausa","Paused"):t("Última reprodução","Last played");
  indicator.hidden=state!=="playing";indicator.replaceChildren();
  if(state==="playing"){for(let i=0;i<9;i++){const bar=element("i","wave-bar");bar.style.setProperty("--i",String(i));indicator.append(bar);}}
  note.hidden=state!=="unknown";note.textContent=state==="unknown"?t("Estado atual indisponível.","Current playback status unavailable."):"";
@@ -117,7 +117,14 @@ function renderFeature(data,unavailable=false){
  c.append(artistNode(item,"feature-artist"));
  c.append(element("p","feature-track",item.track));
  const links=trackLinks(item);if(links)c.append(links);
- if(state!=="playing"){
+ if((state==="playing"||state==="paused")&&Number.isFinite(item.positionMs)&&Number.isFinite(item.durationMs)&&item.durationMs>0&&item.positionMs>=0){
+  const progress=element("progress","feature-progress");
+  progress.max=item.durationMs;progress.value=Math.min(item.positionMs,item.durationMs);
+  progress.setAttribute("aria-label",item.estimated?t("Progresso estimado","Estimated progress"):t("Progresso reportado","Reported progress"));
+  if(item.estimated)c.append(element("small","feature-estimated",t("Progresso estimado","Estimated progress")));
+  c.append(progress);
+ }
+ if(state==="idle"||state==="unknown"){
   const stamp=element("time","feature-date",featureDate(item.playedAt));stamp.dateTime=item.playedAt;c.append(stamp);
   if(item.source==="inferred")c.append(element("small","feature-estimated",t("Audição estimada","Estimated listen")));
  }
