@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {selectRecent} from '../public/miguel/cinema/recent-edge.mjs';
+import {selectRecent,mountRecentlyWatched} from '../public/miguel/cinema/recent-edge.mjs';
 const now=Date.parse('2026-06-18T12:00:00.000Z');
 const ISO=n=>new Date(n).toISOString();
 const movie={kind:'movie',receivedAt:ISO(now-1000),titles:{pt:'Título PT',en:'English title'},episodeTitles:null,year:2024,season:null,number:null,directors:['Realizador'],showCreators:[],poster:'https://image.tmdb.org/t/p/w342/fixture.jpg',links:{tmdb:'https://www.themoviedb.org/movie/123',imdb:'https://www.imdb.com/title/tt100'},episodeLinks:null};
@@ -14,3 +14,34 @@ test('a different legitimate title the same day can replace just its recent slot
 test('expired, invalid and partial payload never displaces public fallback',()=>{assert.equal(selectRecent({...packet(movie),checkedAt:ISO(now-121000)},{},now),null);for(const invalid of [{...movie,poster:'https://invalid.example/cover.jpg'},{...movie,titles:{pt:'sem versão EN'}},{...movie,receivedAt:ISO(now-7*3600000)},{...ep,episodeLinks:{tmdb:'https://www.themoviedb.org/tv/999/season/1/episode/3'}}])assert.equal(selectRecent(packet(invalid),{},now).size,0);});
 test('matching series and episode identity preserve a published episode',()=>{assert.equal(selectRecent(packet(ep),{episode:{date:'2026-06-18',links:ep.links,season:1,number:3}},now).size,0);});
 test('bounded output has one slot per type and keeps the latest receipt',()=>{const n={...movie,receivedAt:ISO(now),links:{tmdb:'https://www.themoviedb.org/movie/777'}};const same=selectRecent(packet(movie,n),{},now);assert.equal(same.size,1);assert.equal(same.get('movie').identity,'movie:777');assert.equal(selectRecent(packet(movie,n,ep),{},now),null);});
+
+test('mount replaces only recent card nodes and returns to existing content when feed is lost',async()=>{
+ class Target {
+  constructor(tag){this.tagName=tag;this.children=[];this.listeners={};}
+  append(...items){this.children.push(...items);}
+  replaceChildren(...items){this.children=[...items];}
+  querySelectorAll(){return this.children;}
+  addEventListener(n,f){this.listeners[n]=f;}
+  removeEventListener(n){delete this.listeners[n];}
+ }
+ const oldDocument=globalThis.document,oldWindow=globalThis.window,oldFetch=globalThis.fetch,oldNow=Date.now;
+ try{
+  const root=new Target('div'), existing=new Target('article'), untouched=new Target('section');
+  existing.textContent='Original com avaliação'; untouched.textContent='Galeria permanece';root.append(existing);
+  const doc=new Target('document');doc.hidden=false;doc.createElement=tag=>new Target(tag);
+  const win=new Target('window');globalThis.document=doc;globalThis.window=win;Date.now=()=>now;
+  let calls=0;globalThis.fetch=async()=>{calls++;return calls===1?{ok:true,text:async()=>JSON.stringify(packet(movie))}:{ok:false};};
+  mountRecentlyWatched(root,[{kind:'Último filme',date:'2026-06-17',links:{tmdb:'https://www.themoviedb.org/movie/456'}}],'pt');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(root.children.length,1);assert.notEqual(root.children[0],existing);
+  assert.equal(root.children[0].children[1].children[1].textContent,'Título PT');
+  assert.match(root.children[0].children[1].children[0].textContent,/Conclusão recebida/);
+  assert.equal(untouched.textContent,'Galeria permanece');
+  doc.hidden=true;doc.listeners.visibilitychange();await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,1);
+  doc.hidden=false;doc.listeners.visibilitychange();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls,2);assert.equal(root.children[0],existing);
+  win.listeners.pagehide({persisted:false});
+ }finally{
+  globalThis.document=oldDocument;globalThis.window=oldWindow;globalThis.fetch=oldFetch;Date.now=oldNow;
+ }
+});
