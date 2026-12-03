@@ -2,6 +2,8 @@
 const endpoint = 'https://plex-listening-webhook.majoj.workers.dev/api/video/recent';
 const maxAge = 6 * 60 * 60 * 1000;
 const skew = 2 * 60 * 1000;
+const dayStamp = /^\d{4}-\d{2}-\d{2}$/;
+const occurrenceId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const secureArt = /^https:\/\/image\.tmdb\.org\/t\/p\/w342\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i;
 const safeIMDb = /^https:\/\/www\.imdb\.com\/title\/tt[0-9]+\/?$/;
 const stamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
@@ -17,14 +19,15 @@ function exactTMDB(url,kind){
  return m[2] + (m[3]!==undefined?':'+m[3]+':'+m[4]:'');
 }
 function normalize(row,now){
- if(!row||!['movie','episode'].includes(row.kind)||!stamp.test(row.receivedAt??''))return null;
- const at=Date.parse(row.receivedAt), episode=row.kind==='episode', id=exactTMDB(row.links?.tmdb,row.kind);
- if(!Number.isFinite(at)||at>now+skew||at<now-maxAge||!id||id.includes(':')||!pair(row.titles)||!names(row.directors,true)||!secureArt.test(row.poster??''))return null;
+ if(!row||!['movie','episode'].includes(row.kind)||!dayStamp.test(row.receivedDate??''))return null;
+ const at=Date.parse(row.receivedDate+'T12:00:00Z'), episode=row.kind==='episode', id=exactTMDB(row.links?.tmdb,row.kind);
+ if(!Number.isFinite(at)||day(at)!==row.receivedDate||row.receivedDate>day(now+skew)||row.receivedDate<day(now-maxAge)||!id||id.includes(':')||!pair(row.titles)||!names(row.directors,true)||!secureArt.test(row.poster??''))return null;
  if(row.year!=null&&(!Number.isInteger(row.year)||row.year<1878||row.year>2200))return null;
  if(!names(row.showCreators))return null;
  if(episode&&(!pair(row.episodeTitles)||!Number.isInteger(row.season)||row.season<0||!Number.isInteger(row.number)||row.number<1||exactTMDB(row.episodeLinks?.tmdb,'episode')!==id+':'+row.season+':'+row.number))return null;
  const identity=row.kind+':'+id+(episode?':'+row.season+':'+row.number:'');
- return {kind:row.kind,at,identity,key:identity+'@'+row.receivedAt,titles:{pt:row.titles.pt,en:row.titles.en},episodeTitles:episode?{pt:row.episodeTitles.pt,en:row.episodeTitles.en}:null,season:episode?row.season:null,number:episode?row.number:null,year:row.year??null,poster:row.poster,directors:[...new Set(row.directors)],showCreators:[...new Set(row.showCreators)],imdb:[episode?row.episodeLinks?.imdb:row.links?.imdb].find(s=>safeIMDb.test(s??''))??null};
+ if(!occurrenceId.test(row.occurrence??''))return null;
+ return {kind:row.kind,at,identity,key:identity+'@'+row.occurrence,titles:{pt:row.titles.pt,en:row.titles.en},episodeTitles:episode?{pt:row.episodeTitles.pt,en:row.episodeTitles.en}:null,season:episode?row.season:null,number:episode?row.number:null,year:row.year??null,poster:row.poster,directors:[...new Set(row.directors)],showCreators:[...new Set(row.showCreators)],imdb:[episode?row.episodeLinks?.imdb:row.links?.imdb].find(s=>safeIMDb.test(s??''))??null};
 }
 function canonicalIdentity(raw,kind){
  const id=exactTMDB(raw?.links?.tmdb,kind);
@@ -41,8 +44,8 @@ export function selectRecent(payload,canonical,now=Date.now()){
   const current=canonical[row.kind];
   if(current?.date>day(row.at))continue;
   if(current?.date===day(row.at)&&canonicalIdentity(current,row.kind)===row.identity)continue;
-  const old=output.get(row.kind);
-  if(!old||row.at>old.at)output.set(row.kind,row);
+  if(output.has(row.kind))return null; // Backend publishes at most one vetted card per type.
+  output.set(row.kind,row);
  }
  return output;
 }
