@@ -78,10 +78,39 @@ export function mountRecentlyWatched(container,recent,lang='pt'){
  const indexFor=r=>r.kind==='Último filme'?'movie':r.kind==='Último episódio'?'episode':'';
  const byKind=Object.fromEntries(recent.map((r,i)=>[indexFor(r),{raw:r,node:initial[i]}]).filter(([key])=>key));
  const original={movie:byKind.movie?.raw,episode:byKind.episode?.raw};
+ const canonicalUrl=typeof document.baseURI==='string'?new URL('./recent-canonical-v1.json',document.baseURI):null;
  const order=['movie','episode'],mounted=new Map();
- let timer, pending, stopped=false;
+ let timer, pending, canonicalPending, stopped=false;
  const repaint=()=>{const cards=order.flatMap(k=>mounted.get(k)?.article??byKind[k]?.node??[]);
    if(cards.some((n,i)=>container.children[i]!==n)||cards.length!==container.children.length)container.replaceChildren(...cards);};
+ async function handoff(){
+  const provider=window.WatchingCanonicalRecent;
+  if(stopped||canonicalPending||!canonicalUrl||canonicalUrl.origin!==window.location.origin||typeof provider?.render!=='function')return;
+  const c=canonicalPending=new AbortController(), timeout=setTimeout(()=>c.abort(),requestDeadlineMs);
+  try{
+   const res=await fetch(canonicalUrl.href,{credentials:'same-origin',cache:'no-cache',redirect:'error',signal:c.signal});
+   if(!res.ok||!/^application\/json\b/i.test(res.headers.get('content-type')??''))return;
+   const raw=await res.text();
+   if(raw.length>262144||stopped||c.signal.aborted)return;
+   const snapshot=JSON.parse(raw), rows=snapshot?.recent;
+   if(snapshot?.version!==1||!Array.isArray(rows)||rows.length>2)return;
+   const keys=new Set();
+   for(const row of rows){
+    const k=row&&indexFor(row);
+    if(!k||keys.has(k)||!dayStamp.test(row.date??'')||typeof row.title!=='string'||row.date<(original[k]?.date??''))return;
+    keys.add(k);
+   }
+   if(order.some(k=>byKind[k]&&!keys.has(k)))return;
+   const nodes=provider.render(rows);
+   if(!Array.isArray(nodes)||nodes.length!==rows.length||nodes.some(n=>n?.tagName!=='ARTICLE'||n.isConnected))return;
+   rows.forEach((row,i)=>{const k=indexFor(row);if(JSON.stringify(original[k])!==JSON.stringify(row))byKind[k]={raw:row,node:nodes[i]};original[k]=row;
+    // An edge receipt might have reappeared while this fetch was in flight.
+    const active=mounted.get(k)?.row;
+    if(active&&(row.date>day(active.at)||(row.date===day(active.at)&&canonicalIdentity(row,k)===active.identity)))mounted.delete(k);
+   });
+   repaint();
+  }catch{}finally{clearTimeout(timeout);canonicalPending=null;}
+ }
  function refresh(results){
   const keep=new Set();
   for(const [kind,row] of results??[]){
@@ -94,11 +123,13 @@ export function mountRecentlyWatched(container,recent,lang='pt'){
     built={article};
    } else built=newCard(row,lang);
    built.img?.addEventListener('error',()=>{if(mounted.get(kind)?.key===row.key){mounted.delete(kind);repaint();}},{once:true});
-   mounted.set(kind,{...built,key:row.key});
+   mounted.set(kind,{...built,key:row.key,row});
    keep.add(kind);
   }
-  for(const k of mounted.keys())if(!keep.has(k))mounted.delete(k);
+  let fellBack=false;
+  for(const k of mounted.keys())if(!keep.has(k)){mounted.delete(k);fellBack=true;}
   repaint();
+  if(fellBack)void handoff();
  }
  async function tick(){
   if(stopped||document.hidden||pending)return;
@@ -117,7 +148,7 @@ export function mountRecentlyWatched(container,recent,lang='pt'){
   if(document.hidden)pending?.abort();else void tick();
  }
  document.addEventListener('visibilitychange',visibility);
- window.addEventListener('pagehide',e=>{clearTimeout(timer);pending?.abort();if(!e.persisted){stopped=true;document.removeEventListener('visibilitychange',visibility);}});
+ window.addEventListener('pagehide',e=>{clearTimeout(timer);pending?.abort();if(!e.persisted){stopped=true;canonicalPending?.abort();document.removeEventListener('visibilitychange',visibility);}});
  window.addEventListener('pageshow',e=>{if(e.persisted)visibility();});
  void tick();
 }
