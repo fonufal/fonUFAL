@@ -2,6 +2,7 @@
 const endpoint = 'https://plex-listening-webhook.majoj.workers.dev/api/video/recent';
 const maxAge = 6 * 60 * 60 * 1000;
 const skew = 2 * 60 * 1000;
+const requestDeadlineMs = 8000; // Measured cold HTTPS can exceed 4.5 seconds.
 const dayStamp = /^\d{4}-\d{2}-\d{2}$/;
 const occurrenceId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const secureArt = /^https:\/\/image\.tmdb\.org\/t\/p\/w342\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i;
@@ -102,7 +103,7 @@ export function mountRecentlyWatched(container,recent,lang='pt'){
  async function tick(){
   if(stopped||document.hidden||pending)return;
   pending=new AbortController();
-  const c=pending, timeout=setTimeout(()=>c.abort(),4500);
+  const c=pending, timeout=setTimeout(()=>c.abort(),requestDeadlineMs);
   try{
    const res=await fetch(endpoint,{credentials:'omit',cache:'no-store',signal:c.signal});
    if(!res.ok)throw Error('Unavailable');
