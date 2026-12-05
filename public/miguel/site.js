@@ -4,6 +4,17 @@
   // Resolve from this shared script so nested pages and GitHub Pages project paths work.
   const root = new URL('./', document.currentScript.src);
   const localPath = location.pathname.slice(root.pathname.length);
+  // This safe optional overlay is outside the generated Cinema HTML.
+  // Other archive routes and filters must never request the recent feed.
+  if (/^cinema\/(?:index\.html)?$/.test(localPath) && !new URLSearchParams(location.search).has('view')) {
+    const container = document.getElementById('recent');
+    if (container && typeof recent !== 'undefined' && Array.isArray(recent)) {
+      const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'pt';
+      import(new URL('cinema/recent-edge.mjs', root).href)
+        .then(({mountRecentlyWatched}) => mountRecentlyWatched(container, recent, lang))
+        .catch(() => {}); // Existing archive remains usable without the live route.
+    }
+  }
   const archive = location.pathname.startsWith(root.pathname) && /^(cinema|listening|reading|visiting)\//.test(localPath);
   if (archive) {
     const en = document.documentElement.lang.toLowerCase().startsWith('en') || new URLSearchParams(location.search).get('lang') === 'en';
