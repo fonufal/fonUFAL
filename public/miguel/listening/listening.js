@@ -116,8 +116,12 @@ function renderFeature(data,unavailable=false){
  c.append(element("h3","feature-album",item.album||t("Álbum não identificado","Unknown album")));
  c.append(artistNode(item,"feature-artist"));
  c.append(element("p","feature-track",item.track));
+ if(state==="playing"||state==="paused"){
+  window.MediaProgress?.mount(c,item,data?.checkedAt,en);
+  if(!c.querySelector(".media-progress > progress"))c.append(element("small","feature-progress-note",t("Progresso da faixa indisponível.","Track progress unavailable.")));
+ }
  const links=trackLinks(item);if(links)c.append(links);
- if(state==="playing"||state==="paused")window.MediaProgress?.mount(c,item,data?.checkedAt,en);
+
  if(state==="idle"||state==="unknown"){
   const stamp=element("time","feature-date",featureDate(item.playedAt));stamp.dateTime=item.playedAt;c.append(stamp);
   if(item.source==="inferred")c.append(element("small","feature-estimated",t("Audição estimada","Estimated listen")));
