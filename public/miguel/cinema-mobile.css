@@ -54,3 +54,6 @@
 @media(max-width:360px){
  .hero .plex-live-record:not(.no-art){grid-template-columns:88px minmax(0,1fr);gap:10px}
 }
+
+/* Em exibição: a barra fica abaixo da posição e duração. */
+.plex-live-copy .media-progress > progress{display:block;width:min(100%,16rem);margin-top:6px}
