@@ -22,7 +22,7 @@ function exactTMDB(url,kind){
 function normalize(row,now){
  if(!row||!['movie','episode'].includes(row.kind)||!dayStamp.test(row.receivedDate??''))return null;
  const at=Date.parse(row.receivedDate+'T12:00:00Z'), episode=row.kind==='episode', id=exactTMDB(row.links?.tmdb,row.kind);
- if(!Number.isFinite(at)||day(at)!==row.receivedDate||row.receivedDate>day(now+skew)||row.receivedDate<day(now-maxAge)||!id||id.includes(':')||!pair(row.titles)||!names(row.directors,true)||!secureArt.test(row.poster??''))return null;
+ if(!Number.isFinite(at)||day(at)!==row.receivedDate||row.receivedDate>day(now+skew)||row.receivedDate<day(now-maxAge)||!id||id.includes(':')||!pair(row.titles)||!names(row.directors,!episode)||!secureArt.test(row.poster??''))return null;
  if(row.year!=null&&(!Number.isInteger(row.year)||row.year<1878||row.year>2200))return null;
  if(!names(row.showCreators))return null;
  if(episode&&(!pair(row.episodeTitles)||!Number.isInteger(row.season)||row.season<0||!Number.isInteger(row.number)||row.number<1||exactTMDB(row.episodeLinks?.tmdb,'episode')!==id+':'+row.season+':'+row.number))return null;
@@ -64,7 +64,7 @@ function newCard(row,lang){
  art.append(img);
  body.append(element('div',receipt(row,lang),'micro muted'),element('h3',title));
  if(episode&&row.showCreators.length)body.append(element('div',(en?'Created by: ':'Criação: ')+row.showCreators.join(' · '),'metadata'));
- body.append(element('div', (episode?(en?'Episode directed by: ':'Direção do episódio: '):'')+row.directors.join(' · '),'metadata'));
+ if(row.directors.length)body.append(element('div', (episode?(en?'Episode directed by: ':'Direção do episódio: '):'')+row.directors.join(' · '),'metadata'));
  const meta=episode?'T'+String(row.season).padStart(2,'0')+' E'+String(row.number).padStart(2,'0')+' · '+row.episodeTitles[lang]:row.year?.toString();
  if(meta)body.append(element('div',en&&episode?meta.replace(/^T/,'S'):meta,'metadata'));
  if(row.imdb){const a=element('a','IMDb ↗');a.href=row.imdb;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}
