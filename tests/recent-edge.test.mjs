@@ -13,6 +13,14 @@ test('a canonical item after the candidate remains authoritative',()=>{assert.eq
 test('a different legitimate title the same day can replace just its recent slot',()=>{assert.equal(selectRecent(packet(movie),{movie:{date:'2026-06-18',links:{tmdb:'https://www.themoviedb.org/movie/515'}}},now).get('movie').identity,'movie:123');});
 test('expired, invalid and partial payload never displaces public fallback',()=>{assert.equal(selectRecent({...packet(movie),checkedAt:ISO(now-121000)},{},now),null);for(const invalid of [{...movie,poster:'https://invalid.example/cover.jpg'},{...movie,titles:{pt:'sem versão EN'}},{...movie,receivedDate:'2026-06-16'},{...movie,receivedDate:'2026-02-30'},{...movie,occurrence:'timestamp-in-disguise'},{...ep,episodeLinks:{tmdb:'https://www.themoviedb.org/tv/999/season/1/episode/3'}}])assert.equal(selectRecent(packet(invalid),{},now).size,0);});
 test('matching series and episode identity preserve a published episode',()=>{assert.equal(selectRecent(packet(ep),{episode:{date:'2026-06-18',links:ep.links,season:1,number:3}},now).size,0);});
+test('verified episodes permit missing optional credits, but films still require a director',()=>{
+ const eligible={...ep,directors:[],showCreators:[]};
+ const selected=selectRecent(packet(eligible),{},now).get('episode');
+ assert.deepEqual(selected.directors,[]);
+ assert.deepEqual(selected.showCreators,[]);
+ assert.equal(selectRecent(packet({...movie,directors:[]}),{},now).size,0);
+ assert.equal(selectRecent(packet({...eligible,episodeLinks:{tmdb:'https://www.themoviedb.org/tv/234/season/99/episode/3'}}),{},now).size,0);
+});
 test('backend contract permits just one slot per kind and rejects duplicate film rows',()=>{const n={...movie,links:{tmdb:'https://www.themoviedb.org/movie/777'}};assert.equal(selectRecent(packet(movie,n),{},now),null);assert.equal(selectRecent(packet(movie,n,ep),{},now),null);});
 
 test('mount replaces only recent card nodes and returns to existing content when feed is lost',async()=>{
