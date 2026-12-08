@@ -53,3 +53,55 @@ test('mount replaces only recent card nodes and returns to existing content when
   globalThis.document=oldDocument;globalThis.window=oldWindow;globalThis.fetch=oldFetch;Date.now=oldNow;
  }
 });
+
+test('long-open visible tab refreshes canonical when no edge card ever mounted',async()=>{
+ class Target {
+  constructor(tag){this.tagName=tag;this.children=[];this.listeners={};}
+  append(...items){this.children.push(...items);}
+  replaceChildren(...items){this.children=[...items];}
+  querySelectorAll(){return this.children;}
+  addEventListener(n,f){this.listeners[n]=f;}
+  removeEventListener(n){delete this.listeners[n];}
+ }
+ const oldDocument=globalThis.document,oldWindow=globalThis.window,oldFetch=globalThis.fetch,oldNow=Date.now;
+ const drain=()=>new Promise(resolve=>setImmediate(resolve));
+ try{
+  const root=new Target('DIV'),initial=new Target('ARTICLE'),doc=new Target('DOCUMENT'),win=new Target('WINDOW');
+  initial.textContent='Original';root.append(initial);
+  doc.hidden=false;doc.baseURI='https://fonufal.github.io/fonUFAL/miguel/cinema/';
+  win.location={origin:new URL(doc.baseURI).origin};
+  win.WatchingCanonicalRecent={render:rows=>rows.map(row=>Object.assign(new Target('ARTICLE'),{textContent:row.title}))};
+  globalThis.document=doc;globalThis.window=win;
+  let wall=now;Date.now=()=>wall;
+  const next={kind:'Último filme',date:'2026-06-18',title:'Publicação nova',links:movie.links};
+  let edgeCalls=0,canonicalCalls=0;
+  globalThis.fetch=async (url,init)=>{
+   if(url.startsWith(win.location.origin)){
+    canonicalCalls++;
+    assert.equal(url,doc.baseURI+'recent-canonical-v1.json');
+    assert.equal(init.cache,'no-cache');
+    return {ok:true,headers:new Headers({'content-type':'application/json'}),text:async()=>JSON.stringify({version:1,recent:[next]})};
+   }
+   edgeCalls++;return {ok:true,text:async()=>JSON.stringify({version:1,checkedAt:ISO(wall),recent:[]})};
+  };
+  mountRecentlyWatched(root,[{...next,date:'2026-06-17',title:'Original'}],'en');
+  await drain();
+  assert.deepEqual([edgeCalls,canonicalCalls],[1,0]);
+  assert.equal(root.children[0],initial);
+  doc.hidden=true;doc.listeners.visibilitychange();
+  wall+=125000;await drain();
+  assert.deepEqual([edgeCalls,canonicalCalls],[1,0]);
+  doc.hidden=false;doc.listeners.visibilitychange();await drain();
+  assert.deepEqual([edgeCalls,canonicalCalls],[2,1]);
+  assert.equal(root.children.length,1);
+  assert.equal(root.children[0].textContent,'Publicação nova');
+  doc.hidden=true;doc.listeners.visibilitychange();
+  wall+=25000;
+  doc.hidden=false;doc.listeners.visibilitychange();await drain();
+  assert.deepEqual([edgeCalls,canonicalCalls],[3,1]);
+  win.listeners.pagehide({persisted:false});
+ }finally{
+  if(globalThis.window!==oldWindow)globalThis.window.listeners.pagehide?.({persisted:false});
+  globalThis.document=oldDocument;globalThis.window=oldWindow;globalThis.fetch=oldFetch;Date.now=oldNow;
+ }
+});

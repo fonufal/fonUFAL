@@ -3,6 +3,7 @@ const endpoint = 'https://plex-listening-webhook.majoj.workers.dev/api/video/rec
 const maxAge = 6 * 60 * 60 * 1000;
 const skew = 2 * 60 * 1000;
 const requestDeadlineMs = 8000; // Measured cold HTTPS can exceed 4.5 seconds.
+const canonicalRecheckMs = 2 * 60 * 1000; // Conditional Pages read; no additional Worker poll.
 const dayStamp = /^\d{4}-\d{2}-\d{2}$/;
 const occurrenceId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const secureArt = /^https:\/\/image\.tmdb\.org\/t\/p\/w342\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i;
@@ -81,11 +82,13 @@ export function mountRecentlyWatched(container,recent,lang='pt'){
  const canonicalUrl=typeof document.baseURI==='string'?new URL('./recent-canonical-v1.json',document.baseURI):null;
  const order=['movie','episode'],mounted=new Map();
  let timer, pending, canonicalPending, stopped=false;
+ let lastCanonicalAttempt=Date.now(); // The HTML already carries a canonical snapshot.
  const repaint=()=>{const cards=order.flatMap(k=>mounted.get(k)?.article??byKind[k]?.node??[]);
    if(cards.some((n,i)=>container.children[i]!==n)||cards.length!==container.children.length)container.replaceChildren(...cards);};
  async function handoff(){
   const provider=window.WatchingCanonicalRecent;
-  if(stopped||canonicalPending||!canonicalUrl||canonicalUrl.origin!==window.location.origin||typeof provider?.render!=='function')return;
+  if(stopped||document.hidden||canonicalPending||!canonicalUrl||canonicalUrl.origin!==window.location.origin||typeof provider?.render!=='function')return;
+  lastCanonicalAttempt=Date.now();
   const c=canonicalPending=new AbortController(), timeout=setTimeout(()=>c.abort(),requestDeadlineMs);
   try{
    const res=await fetch(canonicalUrl.href,{credentials:'same-origin',cache:'no-cache',redirect:'error',signal:c.signal});
@@ -141,7 +144,13 @@ export function mountRecentlyWatched(container,recent,lang='pt'){
    const raw=await res.text();if(raw.length>24000)throw Error('Oversize');
    if(!document.hidden)refresh(selectRecent(JSON.parse(raw),original));
   }catch{if(!document.hidden)refresh(null);}
-  finally{clearTimeout(timeout);pending=null;if(!stopped&&!document.hidden)timer=setTimeout(tick,25000);}
+  finally{
+   clearTimeout(timeout);pending=null;
+   if(!stopped&&!document.hidden){
+    if(Date.now()-lastCanonicalAttempt>=canonicalRecheckMs)void handoff();
+    timer=setTimeout(tick,25000);
+   }
+  }
  }
  function visibility(){
   clearTimeout(timer);
