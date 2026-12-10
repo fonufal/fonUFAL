@@ -1,4 +1,16 @@
 {
   "version": 2,
-  "reviews": []
+  "reviews": [
+    {
+      "id": "alanis-morissette-mtv-unplugged-1999",
+      "kind": "album",
+      "artist": "Alanis Morissette",
+      "album": "MTV Unplugged",
+      "year": 1999,
+      "rating": 8,
+      "reviewPt": "Foi minha amiga Lorna quem me apresentou Alanis Morissette há muitos anos, embora curiosamente ela já não se recorde disso. Nunca compreendi muito bem a rejeição que a artista passou a suscitar em parte do público e da crítica depois de seu enorme sucesso inicial. Lembro-me particularmente de ter ouvido *Supposed Former Infatuation Junkie* quando estava em Portugal. O álbum me impressionou muito na época e me levou a ouvir com maior atenção *Jagged Little Pill*.\n\nEste acústico da MTV recupera parte importante do repertório desses dois álbuns e evidencia a qualidade poética e musical de várias de suas composições. A voz de Alanis pode ser irritante em alguns momentos, mas isso não diminui minha apreciação pelo conjunto. É um álbum ao qual gosto de retornar, tanto por seus méritos musicais quanto pelas recordações que evoca de um período particularmente significativo de minha vida.",
+      "reviewEn": "It was my friend Lorna who introduced me to Alanis Morissette many years ago, although, curiously, she no longer remembers doing so. I have never quite understood the backlash the artist faced from some listeners and critics following her enormous initial success. I particularly remember listening to *Supposed Former Infatuation Junkie* while I was in Portugal. The album made a strong impression on me at the time and prompted me to listen more closely to *Jagged Little Pill*.\n\nThis MTV Unplugged recording revisits much of the repertoire from those two albums and highlights the poetic and musical qualities of several of her compositions. Alanis's voice can be irritating at times, but this does not diminish my appreciation of the album as a whole. It is a recording I enjoy returning to, both for its musical merits and for the memories it evokes of a particularly meaningful period in my life.",
+      "reviewedOn": "2026-12-10"
+    }
+  ]
 }
