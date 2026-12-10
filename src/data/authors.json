@@ -901,5 +901,18 @@
       "lattes": "https://lattes.cnpq.br/4176707394823955",
       "orcid": "https://orcid.org/0009-0009-6367-2457"
     }
+  },
+  {
+    "id": "maria-eduarda-dos-santos-lopes",
+    "name": "Maria Eduarda dos Santos Lopes",
+    "category": "estudante",
+    "categoryLabel": "Estudante",
+    "subRole": "Graduação",
+    "bio": "Bolsista de iniciação científica (Synestech.AI). Integra o projeto NARRATIVAS, dedicado ao processamento de fronteiras prosódicas no discurso e à análise acústica de narrativas. Orientação: Miguel Oliveira Jr.",
+    "photo": "/team/maria-eduarda-dos-santos-lopes.jpeg",
+    "links": {
+      "lattes": "https://lattes.cnpq.br/6817895635851042",
+      "orcid": "https://orcid.org/0009-0007-7411-4333"
+    }
   }
 ]
