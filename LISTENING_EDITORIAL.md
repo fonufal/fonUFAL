@@ -21,3 +21,8 @@ O exemplo é apenas ilustrativo, nunca publicar como conteúdo. A interface most
 
 ## Versão 2 — faixas e álbuns
 `version: 2`; cada avaliação inclui `kind: "album"` ou `kind: "track"`. Para faixa, incluir `track` com o título exato e manter `album` com o título do álbum. Registros v1 são tratados como álbum. Uma avaliação de faixa nunca se torna nota de álbum, nem vice-versa. Usar a mesma escala e regras de aprovação. A nota é pessoal, não agregada.
+
+## Apresentação na página OUVINDO / LISTENING
+
+- Em reprodução, última reprodução, álbuns recentes e histórico: somente notas quando houver correspondência, sem repetição da resenha textual.
+- Em Minhas avaliações / My reviews: sem descrição redundante da escala; capa, metadados e nota, seguidos de resenha com prévia de até três linhas, expansível por Ler mais / Read more. O texto usa toda a largura e preserva parágrafos e ênfase tipográfica; notas sem resenha não exibem botão.
