@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "nirvana-mtv-unplugged-in-new-york-1994",
+      "kind": "album",
+      "artist": "Nirvana",
+      "album": "MTV Unplugged in New York",
+      "year": 1994,
+      "rating": 5,
+      "reviewPt": "Nunca acompanhei o Nirvana e minha familiaridade com seu repertório se resume a “Come as You Are”, que conheço pela interpretação de Caetano Veloso. O pouco que sei sobre Kurt Cobain vem sobretudo do maravilhoso *Last Days*, de Gus Van Sant.\n\nOuvir este álbum me fez refletir sobre o fenômeno dos acústicos da MTV e sobre como um formato que já foi tão apreciado acabou adquirindo uma certa aura de cafonice. Há algo de bastante datado nessa proposta, e as versões acústicas me pareceram, em grande medida, sem graça. Nenhuma canção me despertou particular interesse. Reconheço a importância histórica do álbum e, por essa razão, considero que valeu a pena ouvi-lo, embora dificilmente volte a fazê-lo. É, naturalmente, a perspectiva de alguém que nunca acompanhou a banda e que tampouco conseguiu compreender o fascínio que ela exerceu sobre toda uma geração.",
+      "reviewEn": "I never followed Nirvana, and my familiarity with their repertoire is limited to “Come as You Are”, which I know through Caetano Veloso’s rendition. What little I know about Kurt Cobain comes primarily from Gus Van Sant’s wonderful *Last Days*.\n\nListening to this album made me reflect on the MTV Unplugged phenomenon and how a once celebrated format eventually came to seem rather tacky. There is something decidedly dated about the concept, and I found the acoustic renditions largely uninteresting. No particular song stood out to me. I recognize the album’s historical significance, and for that reason alone, I am glad I listened to it, although I doubt I will do so again. This is, of course, the perspective of someone who never followed the band and never quite understood the fascination it held for an entire generation.",
+      "reviewedOn": "2026-12-12"
+    },
+    {
       "id": "alanis-morissette-mtv-unplugged-1999",
       "kind": "album",
       "artist": "Alanis Morissette",
