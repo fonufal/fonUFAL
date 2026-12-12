@@ -8,7 +8,7 @@ $("favorites").href=en?"./favorites/?lang=en":"./favorites/";
 $("favorites").firstChild.nodeValue=t("Favoritos ","Favorites ");
 $("all-albums").href=en?"./albums/?lang=en":"./albums/";
 $("all-albums").firstChild.nodeValue=t("Todos os álbuns ","All albums ");
-for(const [id,path,pt,eng] of [["archive-reviews","reviews","Avaliações","Reviews"],["archive-stats","stats","Estatísticas","Statistics"],["archive-artists","artists","Artistas","Artists"]]){$(id).href="./"+path+"/"+(en?"?lang=en":"");$(id).textContent=t(pt,eng);}
+for(const [id,path,pt,eng] of [["archive-reviews","reviews","Avaliações","Reviews"],["all-reviews","reviews","Ver todas as avaliações","View all reviews"],["archive-stats","stats","Estatísticas","Statistics"],["archive-artists","artists","Artistas","Artists"]]){$(id).href="./"+path+"/"+(en?"?lang=en":"");$(id).textContent=t(pt,eng);}
 function artistNode(item,cls,album=false){const p=element("span",cls),a=element("a","text-link",item.artist);a.href="./artists/?"+new URLSearchParams({...en&&{lang:"en"},artist:item.artist||""});p.append(a);const extra=album?item.album:item.year;if(extra)p.append(document.createTextNode(" · "+extra));return p;}
 $("home").href=en?"../en/index.html":"../index.html"; $("about").href=en?"../en/personal.html":"../personal.html"; $("watching").href=en?"../cinema/?lang=en":"../cinema/"; $("language").href=en?"./":"?lang=en"; $("language").textContent=en?"PT":"EN"; $("language").lang=en?"pt-BR":"en"; $("language").hreflang=$("language").lang;
 let base,offset=0,nextOffset=null,busy=false,lastFresh=0,reviews=[],reviewArtwork=new Map(),reviewRenderKey=null,latestFeed=null,featureKey=null;
@@ -95,7 +95,8 @@ function renderReviews(){
  const wrap=$("reviews"),key=JSON.stringify([reviews,[...reviewArtwork.entries()],Boolean(base)]);
  if(reviewRenderKey===key)return;reviewRenderKey=key;reviewObserver?.disconnect();wrap.replaceChildren();
  if(!reviews.length){empty("reviews","Nenhuma avaliação registrada.","No reviews recorded yet.");return;}
- for(const r of [...reviews].sort((a,b)=>b.reviewedOn.localeCompare(a.reviewedOn)||a.album.localeCompare(b.album))){
+ // Stable sort: for the same date, the canonical JSON order is newest first.
+ for(const r of [...reviews].sort((a,b)=>b.reviewedOn.localeCompare(a.reviewedOn)).slice(0,3)){
   const article=element("article","review-record"),image={...r,cover:r.cover||reviewArtwork.get(r.id)};
   article.append(cover(image));const c=element("div","review-copy");
   c.append(element("small","review-kind",r.kind==="track"?t("Faixa","Track"):t("Álbum","Album")),element("h3",null,r.kind==="track"?r.track:r.album),element("small","review-meta",[r.artist,r.kind==="track"?r.album:null,r.year].filter(Boolean).join(" · ")));

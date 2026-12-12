@@ -26,3 +26,9 @@ O exemplo é apenas ilustrativo, nunca publicar como conteúdo. A interface most
 
 - Em reprodução, última reprodução, álbuns recentes e histórico: somente notas quando houver correspondência, sem repetição da resenha textual.
 - Em Minhas avaliações / My reviews: sem descrição redundante da escala; capa, metadados e nota, seguidos de resenha com prévia de até três linhas, expansível por Ler mais / Read more. O texto usa toda a largura e preserva parágrafos e ênfase tipográfica; notas sem resenha não exibem botão.
+
+## Ordenação e paginação (12/12/2026)
+- `reviews.json` mantém a sequência de aprovação/publicação em ordem inversa: insira cada nova avaliação no início de `reviews`. Em uma reavaliação com nova data de aprovação, mova o registro atualizado para o início, preservando o ID; correções editoriais sem nova avaliação preservam data e posição. Não inventar horários para avaliações antigas. `reviewedOn` permanece uma data de calendário, sem horário.
+- Ambas as interfaces ordenam por `reviewedOn` decrescente, preservando a ordem do JSON em caso de empate (sem desempate alfabético).
+- Minhas avaliações / My reviews mostra no máximo três avaliações recentes (álbuns ou faixas), com link permanente para o acervo completo no idioma da página. Nenhuma avaliação é excluída da fonte canônica ou da correspondência de notas no histórico ao sair da vitrine.
+- Avaliações / Reviews mostra todos os tipos por padrão, com busca e filtros por tipo/nota; os resultados filtrados são paginados em blocos não cumulativos de 20 registros (Anterior/Próxima). Alterar um filtro retorna à primeira página. A paginação dos artistas e o histórico de audição permanecem independentes.
