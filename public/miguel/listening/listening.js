@@ -14,7 +14,16 @@ $("home").href=en?"../en/index.html":"../index.html"; $("about").href=en?"../en/
 let base,offset=0,nextOffset=null,busy=false,lastFresh=0,reviews=[],reviewArtwork=new Map(),reviewRenderKey=null,latestFeed=null,featureKey=null;
 const empty=(id,pt,eng)=>{$(id).textContent=t(pt,eng)};
 function element(tag,cls,str){const e=document.createElement(tag);if(cls)e.className=cls;if(str)e.textContent=str;return e}
-function cover(item){const c=element("div","cover"); c.setAttribute("aria-hidden","true");c.append(element("span","cover-placeholder","♫"));if(base && /^\/cover\/[a-f0-9]{64}$/.test(item.cover||"")){MediaArtwork.mount(c,{type:"album",urls:[new URL(item.cover,base).href]})}return c}
+// Verified cover fallback for releases without a usable catalogue image.
+// Sources: Discografia Brasileira (2012 tribute), Amazon Music (2013 Catarina release).
+function verifiedAlbumCover(a){
+ const n=s=>String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().trim().replace(/\s+/g," ");
+ const artist=n(a.artist),album=n(a.album),year=Number(a.year);
+ if(album==="mulheres de pericles"&&year===2012&&["mulheres de pericles","various artists","diversos interpretes","pericles cavalcanti"].includes(artist))return "https://www.discografia.discosdobrasil.com.br/storage/capas/DI06450.jpg";
+ if(album==="mulher cromaqui"&&year===2013&&["catarina","catarina dee jah"].includes(artist))return "https://m.media-amazon.com/images/I/51z0gUdWfXL._UXNaN_FMjpg_QL85_.jpg";
+ return null;
+}
+function cover(item){const c=element("div","cover"); c.setAttribute("aria-hidden","true");c.append(element("span","cover-placeholder","♫"));const urls=[...(base&&/^\/cover\/[a-f0-9]{64}$/.test(item.cover||"")?[new URL(item.cover,base).href]:[]),verifiedAlbumCover(item)].filter(Boolean);if(urls.length)MediaArtwork.mount(c,{type:"album",urls})return c}
 function date(s){if(!s)return "";const d=new Date(s);return Number.isFinite(d.valueOf())?new Intl.DateTimeFormat(en?"en-GB":"pt-BR",{dateStyle:"medium",timeStyle:"short"}).format(d):""}
 function historyDate(s){
  if(!s)return "";
