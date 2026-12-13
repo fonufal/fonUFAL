@@ -24,7 +24,7 @@ function verifiedAlbumCover(a){
  if(album==="mulher cromaqui"&&year===2013&&["catarina","catarina dee jah"].includes(artist))return "https://m.media-amazon.com/images/I/51z0gUdWfXL._UXNaN_FMjpg_QL85_.jpg";
  return null;
 }
-function cover(item){const c=element("div","cover"); c.setAttribute("aria-hidden","true");c.append(element("span","cover-placeholder","♫"));const urls=[...(base&&/^\/cover\/[a-f0-9]{64}$/.test(item.cover||"")?[new URL(item.cover,base).href]:[]),verifiedAlbumCover(item)].filter(Boolean);if(urls.length)MediaArtwork.mount(c,{type:"album",urls})return c}
+function cover(item){const c=element("div","cover"); c.setAttribute("aria-hidden","true");c.append(element("span","cover-placeholder","♫"));const urls=[...(base&&/^\/cover\/[a-f0-9]{64}$/.test(item.cover||"")?[new URL(item.cover,base).href]:[]),verifiedAlbumCover(item)].filter(Boolean);if(urls.length)MediaArtwork.mount(c,{type:"album",urls});return c}
 function date(s){if(!s)return "";const d=new Date(s);return Number.isFinite(d.valueOf())?new Intl.DateTimeFormat(en?"en-GB":"pt-BR",{dateStyle:"medium",timeStyle:"short"}).format(d):""}
 function historyDate(s){
  if(!s)return "";
