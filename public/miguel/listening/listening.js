@@ -100,14 +100,32 @@ function reviewTextNode(r){
  requestAnimationFrame(measure);
  return wrap;
 }
-function rememberArtwork(rows){for(const x of rows){if(!x.cover||!/^\/cover\/[a-f0-9]{64}$/.test(x.cover))continue;for(const kind of ["album","track"]){const r=reviewFor(x,reviews,kind);if(r)reviewArtwork.set(r.id,x.cover);}}}
+function rememberArtwork(rows){for(const x of rows){if(!x.cover||!/^\/cover\/[a-f0-9]{64}$/.test(x.cover))continue;for(const kind of ["album","track"]){const r=reviewFor(x,reviews,kind);if(r&&!reviewArtwork.has(r.id))reviewArtwork.set(r.id,x.cover);}}}
+let reviewCatalogueBusy=false,reviewCatalogueLastAttempt=0;
+async function loadReviewArtwork(){
+ if(!base||reviewCatalogueBusy||!reviews.length||Date.now()-reviewCatalogueLastAttempt<300000)return;
+ reviewCatalogueBusy=true;reviewCatalogueLastAttempt=Date.now();
+ try{
+  const response=await fetch(new URL("/api/albums",base),{cache:"no-store",signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Error("Album catalogue unavailable");
+  const catalogue=await response.json();
+  if(catalogue.version!==1||!Array.isArray(catalogue.albums))throw Error("Invalid album catalogue");
+  const albums=ListeningAlbums.merge(catalogue.albums);
+  for(const r of reviews){
+   const album=ListeningAlbums.resolve(albums,r);
+   if(album&&/^\/cover\/[a-f0-9]{64}$/.test(album.cover||""))reviewArtwork.set(r.id,album.cover);
+  }
+  renderReviews();
+ }catch{/* Existing verified references remain available; refresh retries after five minutes. */}
+ finally{reviewCatalogueBusy=false;}
+}
 function renderReviews(){
  const wrap=$("reviews"),key=JSON.stringify([reviews,[...reviewArtwork.entries()],Boolean(base)]);
  if(reviewRenderKey===key)return;reviewRenderKey=key;reviewObserver?.disconnect();wrap.replaceChildren();
  if(!reviews.length){empty("reviews","Nenhuma avaliação registrada.","No reviews recorded yet.");return;}
  // Stable sort: for the same date, the canonical JSON order is newest first.
  for(const r of [...reviews].sort((a,b)=>b.reviewedOn.localeCompare(a.reviewedOn)).slice(0,3)){
-  const article=element("article","review-record"),image={...r,cover:r.cover||reviewArtwork.get(r.id)};
+  const article=element("article","review-record"),image={...r,cover:reviewArtwork.get(r.id)||r.cover};
   article.append(cover(image));const c=element("div","review-copy");
   c.append(element("small","review-kind",r.kind==="track"?t("Faixa","Track"):t("Álbum","Album")),element("h3",null,r.kind==="track"?r.track:r.album),element("small","review-meta",[r.artist,r.kind==="track"?r.album:null,r.year].filter(Boolean).join(" · ")));
   const score=ratingNode(r);if(score)c.append(score);article.append(c);
@@ -177,7 +195,7 @@ function renderRecent(data){
 }
 function renderHistory(data){const h=$("history");h.replaceChildren();for(const item of data.history){const r=element("div","track");r.append(cover(item));const c=element("div","track-copy");c.append(element("strong",null,item.track||t("Faixa não identificada","Unknown track")),artistNode(item,null,true));const links=trackLinks(item);if(links)c.append(links);const score=ratingNode(reviewFor(item,reviews,"track"));if(score)c.append(score);if(item.source==="inferred")c.append(element("small",null,t("Audição estimada","Estimated listen")));r.append(c);const time=element("time","track-date",historyDate(item.playedAt));if(item.playedAt)time.dateTime=item.playedAt;r.append(time);h.append(r)}if(!data.history.length)empty("history","Nenhuma faixa registrada.","No tracks recorded.");nextOffset=data.nextOffset;$("prev").disabled=offset===0;$("next").disabled=nextOffset===null;$("page-number").textContent=t("Página ","Page ")+(Math.floor(offset/30)+1)}
 async function get(n){const u=new URL("/api",base);u.searchParams.set("offset",n);const r=await fetch(u,{cache:"no-store",signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();const d=await r.json();if(d.version!==1||!Array.isArray(d.history)||!Number.isFinite(Date.parse(d.checkedAt)))throw Error();return d}
-async function refresh(){if(busy||!base)return;busy=true;try{const d=await get(0);lastFresh=Date.parse(d.checkedAt);latestFeed=d;rememberArtwork([...(Array.isArray(d.now)?d.now:[]),...d.history]);renderReviews();renderFeature(d);renderRecent(d);if(offset===0)renderHistory(d);$("status").textContent=t("Registro consultado: ","Feed checked: ")+date(d.checkedAt)}catch{empty("status","Plex temporariamente indisponível.","Plex temporarily unavailable.");renderFeature(latestFeed,true)}finally{busy=false}}
+async function refresh(){if(busy||!base)return;void loadReviewArtwork();busy=true;try{const d=await get(0);lastFresh=Date.parse(d.checkedAt);latestFeed=d;rememberArtwork([...(Array.isArray(d.now)?d.now:[]),...d.history]);renderReviews();renderFeature(d);renderRecent(d);if(offset===0)renderHistory(d);$("status").textContent=t("Registro consultado: ","Feed checked: ")+date(d.checkedAt)}catch{empty("status","Plex temporariamente indisponível.","Plex temporarily unavailable.");renderFeature(latestFeed,true)}finally{busy=false}}
 async function go(n){if(busy||n<0)return;busy=true;try{const d=await get(n);offset=n;rememberArtwork(d.history);renderReviews();renderHistory(d)}catch{empty("status","Não foi possível carregar esta página.","Could not load this page.")}finally{busy=false}}
 $("prev").onclick=()=>go(offset-30);$("next").onclick=()=>{if(nextOffset!==null)go(nextOffset)};
 async function start(){await loadReviews();try{const r=await fetch("./config.json",{cache:"no-store"});if(!r.ok)throw Error();const c=await r.json();if(!c.endpoint)throw Error();const u=new URL(c.endpoint);if(u.protocol!=="https:"||u.username||u.password||u.search||u.hash||u.pathname!=="/")throw Error();base=u;renderReviews();await refresh();setInterval(()=>{if(!document.hidden)refresh()},20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});setInterval(()=>{if(Date.now()-lastFresh>60000)renderFeature(latestFeed,true)},5000)}catch{empty("status","Sincronização ainda não ativada.","Synchronization not yet enabled.");for(const id of ["now","albums","history"])empty(id,"Aguardando integração.","Awaiting integration.")}}start();
