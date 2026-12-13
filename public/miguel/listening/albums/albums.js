@@ -24,17 +24,10 @@ function albumLinks(a){
 }
 // Verified cover fallback for releases without a usable catalogue image.
 // Sources: Discografia Brasileira (2012 tribute), Amazon Music (2013 Catarina release).
-function verifiedAlbumCover(a){
- const n=s=>String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().trim().replace(/\s+/g," ");
- const artist=n(a.artist),album=n(a.album),year=Number(a.year);
- if(album==="mundano"&&artist==="arthur nogueira"&&year===2009)return new URL("../covers/arthur-nogueira-mundano-2009.jpg",location.href).href;
- if(album==="mulheres de pericles"&&year===2012&&["mulheres de pericles","various artists","diversos interpretes","pericles cavalcanti"].includes(artist))return "https://www.discografia.discosdobrasil.com.br/storage/capas/DI06450.jpg";
- if(album==="mulher cromaqui"&&year===2013&&["catarina","catarina dee jah"].includes(artist))return "https://m.media-amazon.com/images/I/51z0gUdWfXL._UXNaN_FMjpg_QL85_.jpg";
- return null;
-}
+
 function tile(a){
  const article=el("article","album-tile"),c=el("div","cover");c.setAttribute("aria-hidden","true");c.append(el("span","cover-placeholder","♫"));
- const urls=[...(/^\/cover\/[a-f0-9]{64}$/.test(a.cover||"")?[new URL(a.cover,base).href]:[]),verifiedAlbumCover(a)].filter(Boolean);if(urls.length)MediaArtwork.mount(c,{type:"album",urls,width:250,height:250});
+ ListeningArtwork.mount(c,a,base,{width:250,height:250});
  const title=el("h3",null,a.album),artist=el("p","tile-artist",[a.artist,a.year].filter(Boolean).join(" · ")),time=el("time","tile-date",shortDate(a.lastPlayedAt));time.dateTime=a.lastPlayedAt;time.title=t("Última audição","Last listened");
  const link=el("a","text-link",a.artist);link.href="../artists/?"+new URLSearchParams({...en&&{lang:"en"},artist:a.artist});artist.replaceChildren(link);if(a.year)artist.append(document.createTextNode(" · "+a.year));article.append(c,title,artist,time);
  const r=reviewFor(a);if(r&&Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=10){const score=el("p","tile-rating",String(r.rating/2).replace(".",en?".":",")+"/5");score.setAttribute("aria-label",t("Minha avaliação: ","My rating: ")+score.textContent);article.append(score);}
