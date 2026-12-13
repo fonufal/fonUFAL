@@ -27,7 +27,7 @@ function albumLinks(a){
 function verifiedAlbumCover(a){
  const n=s=>String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().trim().replace(/\s+/g," ");
  const artist=n(a.artist),album=n(a.album),year=Number(a.year);
- if(album==="mundano"&&artist==="arthur nogueira"&&year===2009)return "/miguel/listening/covers/arthur-nogueira-mundano-2009.jpg";
+ if(album==="mundano"&&artist==="arthur nogueira"&&year===2009)return new URL("../covers/arthur-nogueira-mundano-2009.jpg",location.href).href;
  if(album==="mulheres de pericles"&&year===2012&&["mulheres de pericles","various artists","diversos interpretes","pericles cavalcanti"].includes(artist))return "https://www.discografia.discosdobrasil.com.br/storage/capas/DI06450.jpg";
  if(album==="mulher cromaqui"&&year===2013&&["catarina","catarina dee jah"].includes(artist))return "https://m.media-amazon.com/images/I/51z0gUdWfXL._UXNaN_FMjpg_QL85_.jpg";
  return null;
