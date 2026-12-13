@@ -101,22 +101,23 @@ function reviewTextNode(r){
  return wrap;
 }
 function rememberArtwork(rows){for(const x of rows){if(!x.cover||!/^\/cover\/[a-f0-9]{64}$/.test(x.cover))continue;for(const kind of ["album","track"]){const r=reviewFor(x,reviews,kind);if(r&&!reviewArtwork.has(r.id))reviewArtwork.set(r.id,x.cover);}}}
-let reviewCatalogueBusy=false,reviewCatalogueLastAttempt=0;
+const RECENT_ALBUM_LIMIT=6;
+let catalogueAlbums=[],reviewCatalogueBusy=false,reviewCatalogueLastAttempt=0,recentRenderKey=null;
 async function loadReviewArtwork(){
- if(!base||reviewCatalogueBusy||!reviews.length||Date.now()-reviewCatalogueLastAttempt<300000)return;
+ if(!base||reviewCatalogueBusy||Date.now()-reviewCatalogueLastAttempt<60000)return;
  reviewCatalogueBusy=true;reviewCatalogueLastAttempt=Date.now();
  try{
   const response=await fetch(new URL("/api/albums",base),{cache:"no-store",signal:AbortSignal.timeout(15000)});
   if(!response.ok)throw Error("Album catalogue unavailable");
   const catalogue=await response.json();
   if(catalogue.version!==1||!Array.isArray(catalogue.albums))throw Error("Invalid album catalogue");
-  const albums=ListeningAlbums.merge(catalogue.albums);
+  const albums=ListeningAlbums.merge(catalogue.albums);catalogueAlbums=albums;
   for(const r of reviews){
    const album=ListeningAlbums.resolve(albums,r);
    if(album&&/^\/cover\/[a-f0-9]{64}$/.test(album.cover||""))reviewArtwork.set(r.id,album.cover);
   }
-  renderReviews();
- }catch{/* Existing verified references remain available; refresh retries after five minutes. */}
+  renderReviews();renderRecent(latestFeed);
+ }catch{/* Retain the previous catalogue and verified references; retry after one minute. */}
  finally{reviewCatalogueBusy=false;}
 }
 function renderReviews(){
@@ -190,7 +191,7 @@ function renderFeature(data,unavailable=false){
  for(const kind of ["track","album"]){const score=ratingNode(reviewFor(item,reviews,kind));if(score){const evaluation=element("div","album-review");evaluation.append(element("small","review-kind",kind==="track"?t("Avaliação da faixa","Track rating"):t("Avaliação do álbum","Album rating")),score);c.append(evaluation);}}r.append(c);container.append(r);
 }
 function renderRecent(data){
- const albums=$("albums");albums.replaceChildren();const recent=ListeningAlbums.merge(data.history.filter(x=>x.album&&x.artist).map(x=>({...x,lastPlayedAt:x.playedAt,trackPlays:1})));for(const item of recent){const a=element("article","album");a.append(cover(item));const c=element("div","album-copy");c.append(element("strong",null,item.album),artistNode(item,null));const rating=ratingNode(reviewFor(item));if(rating)c.append(rating);a.append(c);albums.append(a)}
+ const albums=$("albums");const live=(data?.history||[]).filter(x=>x.album&&x.artist).map(x=>({...x,lastPlayedAt:x.playedAt,trackPlays:1}));const recent=ListeningAlbums.merge([...live,...catalogueAlbums]).slice(0,RECENT_ALBUM_LIMIT);const key=JSON.stringify(recent.map(a=>[a.artist,a.album,a.year,a.cover,reviewFor(a)?.rating]));if(key===recentRenderKey)return;recentRenderKey=key;albums.replaceChildren();for(const item of recent){const a=element("article","album");a.append(cover(item));const c=element("div","album-copy");c.append(element("strong",null,item.album),artistNode(item,null));const rating=ratingNode(reviewFor(item));if(rating)c.append(rating);a.append(c);albums.append(a)}
  if(!recent.length)empty("albums","Nenhum álbum registrado.","No albums recorded.");
 }
 function renderHistory(data){const h=$("history");h.replaceChildren();for(const item of data.history){const r=element("div","track");r.append(cover(item));const c=element("div","track-copy");c.append(element("strong",null,item.track||t("Faixa não identificada","Unknown track")),artistNode(item,null,true));const links=trackLinks(item);if(links)c.append(links);const score=ratingNode(reviewFor(item,reviews,"track"));if(score)c.append(score);if(item.source==="inferred")c.append(element("small",null,t("Audição estimada","Estimated listen")));r.append(c);const time=element("time","track-date",historyDate(item.playedAt));if(item.playedAt)time.dateTime=item.playedAt;r.append(time);h.append(r)}if(!data.history.length)empty("history","Nenhuma faixa registrada.","No tracks recorded.");nextOffset=data.nextOffset;$("prev").disabled=offset===0;$("next").disabled=nextOffset===null;$("page-number").textContent=t("Página ","Page ")+(Math.floor(offset/30)+1)}

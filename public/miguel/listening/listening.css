@@ -42,3 +42,8 @@
 .listening .review-toggle{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--mineral,#79a092);font:inherit;font-size:.85rem;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
 .listening .review-toggle[hidden]{display:none}
 .listening .review-toggle:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+/* Recent albums: balanced six-card grid, preserving compact mobile covers. */
+.listening #albums{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:1050px){.listening #albums{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:359px){.listening #albums{grid-template-columns:repeat(2,minmax(0,1fr))}}
