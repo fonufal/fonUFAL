@@ -171,3 +171,17 @@ test('Correção de frequência exige justificativa, conserva histórico e não 
  assert.equal(d.sql.prepare("SELECT voided FROM room_attendance WHERE id='r'").get().voided,1);
  assert.equal(d.sql.prepare("SELECT COUNT(*) n FROM attendance_corrections WHERE record_id='r'").get().n,2);
 });
+
+test('Relatório semestral: delimitação de período, registros próprios e autorização por projeto',async()=>{
+ const {semesterReport,semesterBounds}=await import('./reports.mjs');const d=db(true);
+ assert.deepEqual(semesterBounds('2030.2'),{from:'2030-07-01',to:'2031-01-01'});
+ d.sql.exec("INSERT INTO scopes(id,project,semester) VALUES('s','Projeto reservado','2030.1');INSERT INTO memberships(scope_id,email) VALUES('s','a@example.org');INSERT INTO calendar_profiles(scope_id,email,role) VALUES('s','a@example.org','ic');");
+ const env={DB:d,TEMPO_AGENDA_ENABLED:'true',CALENDAR_V2_ENABLED:'true'};
+ await groupRoute(req('group/activity','POST',{kind:'scientific',title:'Atividade reservada',scope:'s',start:'2030-02-05T14:00',end:'2030-02-05T15:00'}),env,admin,body,json,enrollment);
+ const a=await semesterReport(d,admin,'2030.1','s');assert.equal(a.activities.length,1);assert.equal(a.attendance.length,0);
+ await assert.rejects(semesterReport(d,v,'2030.1','s'),{status:403});
+ assert.equal((await semesterReport(d,v,'2030.1')).activities.length,0);
+ assert.equal((await semesterReport(d,admin,'2030.2')).activities.length,0);
+ d.sql.exec("INSERT INTO calendar_delegates(email,capability,object_id) VALUES('b@example.org','project','s')");
+ assert.equal((await semesterReport(d,v,'2030.1','s')).activities.length,1);
+});

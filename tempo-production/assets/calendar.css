@@ -138,3 +138,10 @@
 
 .calendar-v2 .management-section h2{margin:22px 0 8px}.calendar-v2 .management-detail{border-top:1px solid var(--rule);padding:8px 0}.calendar-v2 .management-detail>summary{font-weight:500}.calendar-v2 .management-form{max-width:760px;margin:8px 0 18px}.calendar-v2 .management-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--rule);padding:12px 0}.calendar-v2 .management-row span{flex:1;min-width:130px}.calendar-v2 .management-row button{min-height:44px}.calendar-v2 .management-form input[type=hidden]{display:none}
 @media(max-width:850px){.calendar-v2 .management-row span{min-width:100%;flex-basis:100%}.calendar-v2 .management-row button{flex:1}}
+
+.calendar-v2 .report-section{margin:26px 0}
+.calendar-v2 .report-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;border-block:1px solid var(--rule);padding:16px 0}
+.calendar-v2 .report-metrics strong{display:block;font:500 28px/1.2 var(--display);color:var(--blue)}
+.calendar-v2 .report-metrics span{font-size:12px;color:#535b65}
+.calendar-v2 .report-table{width:100%;table-layout:auto}
+@media(max-width:850px){.calendar-v2 .report-metrics strong{font-size:23px}.calendar-v2 .report-metrics span{font-size:11px}.calendar-v2 .report-table td{overflow-wrap:anywhere}}

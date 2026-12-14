@@ -1,3 +1,4 @@
+import {semesterReport} from "./reports.mjs";
 import {can,grants,log} from "./permissions.mjs";
 const err=(status,message)=>{throw Object.assign(new Error(message),{status})};
 const rows=async q=>(await q.all()).results;
@@ -50,6 +51,7 @@ const memberSql="(EXISTS(SELECT 1 FROM memberships m JOIN scopes s ON s.id=m.sco
 export async function calendarRoute(r,env,u,body,json,enrollmentAllows){
  if(!v2(env)||env.TEMPO_AGENDA_ENABLED!=='true')err(404,'Calendário indisponível.');
  const db=env.DB,url=new URL(r.url),p=url.pathname,m=r.method;
+ if(p==='/api/calendar/report'&&m==='GET')return json(await semesterReport(db,u,url.searchParams.get('semester'),url.searchParams.get('scope')||''));
  if(p==='/api/calendar/stipends'&&m==='GET'){
   admin(u);return json({stipends:await rows(db.prepare("SELECT b.*,a.name,s.project FROM calendar_stipends b JOIN accounts a ON a.email=b.email LEFT JOIN scopes s ON s.id=b.primary_scope ORDER BY b.semester DESC,a.name")),profiles:await rows(db.prepare("SELECT c.email,c.scope_id,s.project,s.semester,c.stipend_id FROM calendar_profiles c JOIN scopes s ON s.id=c.scope_id WHERE c.role='ic' AND s.open=1 ORDER BY c.email,s.project"))});
  }

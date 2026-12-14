@@ -76,7 +76,8 @@ def run(browser, width, height, admin, role=None):
                 "admin/history":{"history":[]},
                 "calendar/overview":{"own":[{"id":"scope","project":"Projeto fictício","semester":"2027.1","role":role,"min_slots":40 if role=="ic" else 0,"status":"approved","slots":40,"active":40}] if scoped_role and not admin else [],"admin":{"pending":[{"id":"scope","project":"Projeto","n":2}],"unclassified":[],"sync":"off"} if admin else None},
                 "calendar/room":{"start":monday.isoformat(),"today":today.isoformat(),"days":room_days,"ownWeekly":state["weekly"],"ownOverrides":[{"day":k,"slots":v} for k,v in state["overrides"].items()],"hasProject":scoped_role and not admin},
-                "calendar/attendance":{"day":today.isoformat(),"records":state["attendance"]}
+                "calendar/attendance":{"day":today.isoformat(),"records":state["attendance"]},
+                "calendar/report":{"semester":"2026.2","group":admin,"project":None,"talks":[],"activities":[],"planning":[],"attendance":[],"counts":{"presentations":0,"activities":0,"attendanceMinutes":0}}
             }.get(path,{"error":"unknown"})
         route.fulfill(status=200,content_type="application/json",body=json.dumps(value))
     page.route("**/api/**",api)
@@ -100,7 +101,7 @@ def run(browser, width, height, admin, role=None):
         elif v2:
             if name=="profile": page.locator("#account-action").click()
             else:
-                parent={"archive":"meetings","availability":"room","attendance":"room","history":"week","admin":"team","group-admin":"team"}.get(name)
+                parent={"report":"meetings","archive":"meetings","availability":"room","attendance":"room","history":"week","admin":"team","group-admin":"team"}.get(name)
                 assert parent, name
                 page.locator(f'#nav [data-tab="{parent}"]').click()
                 page.locator(f'[data-tab="{name}"]').click()
@@ -160,6 +161,11 @@ def run(browser, width, height, admin, role=None):
         fits("booking-release")
     tab("activities","Pesquisa" if v2 else "Atividades")
     tab("archive","Acervo")
+    if v2:
+        tab("report","Relatório semestral")
+        page.locator("#report-csv").wait_for()
+        fits("report")
+        page.screenshot(path=str(EVIDENCE/(prefix+"-report.png")),full_page=True)
     tab("availability","Disponibilidade")
     if v2:
         tab("room","Ocupação presencial")
