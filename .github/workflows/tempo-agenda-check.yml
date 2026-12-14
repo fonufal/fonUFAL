@@ -16,6 +16,10 @@ jobs:
           node-version: '22'
       - run: find tempo-production -name '*.mjs' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
       - run: node --test tempo-production/agenda.test.mjs tempo-production/worker.test.mjs tempo-production/calendar-v2.test.mjs tempo-production/loans.test.mjs
+      - run: npm install --prefix "$RUNNER_TEMP/tempo-d1" --no-save --no-package-lock miniflare@4
+      - run: node --test tempo-production/loans.miniflare.test.mjs
+        env:
+          TEMPO_D1_DEPS: ${{ runner.temp }}/tempo-d1
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

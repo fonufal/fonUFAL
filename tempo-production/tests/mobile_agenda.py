@@ -188,6 +188,31 @@ def run(browser, width, height, admin, role=None):
         page.locator("[data-meeting-card=m]").wait_for()
         assert page.locator("[data-meeting-card=m] .talk-summary").get_attribute("open") is not None
         tab("agenda","Agenda")
+    def loan_mobile_bounds(form):
+        if not mobile: return
+        for key in ("pickup","due"):
+            el=form.locator(f"[name={key}]")
+            assert el.evaluate("e=>{const b=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return b.left>=p.left-1&&b.right<=p.right+1&&b.right<=document.documentElement.clientWidth+1&&b.width>0}"),(width,key)
+            el.focus()
+            assert not page.locator("#nav").is_visible()
+            el.blur()
+            assert page.locator("#nav").is_visible()
+        reason=form.locator("[name=reason]")
+        reason.scroll_into_view_if_needed()
+        reason.focus()
+        assert not page.locator("#nav").is_visible()
+        reason.fill("Coleta experimental de teste")
+        page.screenshot(path=str(EVIDENCE/(prefix+"-loan-mobile-edit.png")),full_page=False)
+        reason.blur()
+        assert page.locator("#nav").is_visible()
+        fits("loans")
+    if v2 and role=="ic" and width in (320,430):
+        tab("loans","Empréstimos")
+        page.locator("#loan-form").wait_for()
+        form=page.locator("#loan-form")
+        loan_mobile_bounds(form)
+        page.once("dialog",lambda d:d.accept())
+        tab("agenda","Agenda")
     if v2 and width in (390,1280):
         tab("loans","Empréstimos")
         page.locator("#loan-form").wait_for()
@@ -198,6 +223,7 @@ def run(browser, width, height, admin, role=None):
         form.locator("[name=pickup]").fill(free_day)
         form.locator("[name=due]").fill(free2_day)
         form.locator("[name=reason]").fill("Coleta experimental de teste")
+        loan_mobile_bounds(form)
         form.locator("[name=accepted]").check()
         with page.expect_response(lambda r: r.url.endswith("/api/loans") and r.request.method=="POST"):
             form.locator("button[type=submit]").click()
@@ -222,12 +248,23 @@ def run(browser, width, height, admin, role=None):
             page.locator("[data-loan-tab=records]").click()
             fits("loan-admin")
             page.screenshot(path=str(EVIDENCE/(prefix+"-loan-admin.png")),full_page=True)
-            page.locator(".loan-decision summary").first.click()
-            action=page.locator(".loan-action").first
-            action.locator("[name=status]").select_option("approved")
+            record=page.locator('[data-loan-id="loan-0"]')
+            for status,label in (("approved","Aprovado"),("collected","Retirado"),("returned","Devolvido")):
+                record.locator(".loan-decision summary").click()
+                action=record.locator(".loan-action")
+                action.locator("[name=status]").select_option(status)
+                with page.expect_response(lambda r: "/api/loans/status" in r.url and r.request.method=="PUT"):
+                    action.locator("button[type=submit]").click()
+                record.locator(".loan-status").filter(has_text=label).wait_for()
+                page.locator("#toast").filter(has_text="Registro salvo.").wait_for()
+            record=page.locator('[data-loan-id="loan-1"]')
+            record.locator(".loan-decision summary").click()
+            action=record.locator(".loan-action")
+            action.locator("[name=status]").select_option("cancelled")
             with page.expect_response(lambda r: "/api/loans/status" in r.url and r.request.method=="PUT"):
                 action.locator("button[type=submit]").click()
-            page.locator(".loan-status").filter(has_text="Aprovado").wait_for()
+            record.locator(".loan-status").filter(has_text="Cancelado").wait_for()
+            page.locator("#toast").filter(has_text="Registro salvo.").wait_for()
         tab("agenda","Agenda")
     if not mobile:
         tab("room","Sala")

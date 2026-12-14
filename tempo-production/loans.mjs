@@ -47,6 +47,7 @@ export async function loanRoute(r,env,u,body,json){
   const b=await body(r),id=clean(b.id,80,1),l=await db.prepare('SELECT * FROM loans WHERE id=?').bind(id).first();
   if(!l||(!a.manage&&l.borrower!==u.email))err(404,'Empréstimo não encontrado.');
   const action=b.status,allowed=a.manage?{requested:['approved','rejected','cancelled'],approved:['collected','cancelled'],collected:['returned']}:{requested:['cancelled']};
+  if(!['approved','rejected','cancelled','collected','returned'].includes(action))err(409,'Transição não permitida.');
   const note=clean(b.note??'',600,action==='rejected'?3:0);
   // A repeated identical decision is a confirmation, never another mutation.
   const same=row=>row&&row.status===action&&row.actor===u.email&&row.note===note&&(a.manage||action==='cancelled');
