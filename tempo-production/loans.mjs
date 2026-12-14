@@ -14,6 +14,12 @@ export async function loanAccess(env,u){
 export async function loanRoute(r,env,u,body,json){
  const a=await loanAccess(env,u),db=env.DB,p=new URL(r.url).pathname,m=r.method;
  if(!a.member)err(403,'Empréstimos restritos aos integrantes autorizados do fonUFAL.');
+ if(p==='/api/loans/summary'&&m==='GET'){
+  const base=a.manage?'':' AND borrower=?',bind=q=>a.manage?db.prepare(q):db.prepare(q).bind(u.email);
+  const summary=await bind("SELECT COUNT(*) AS pending FROM loans WHERE status='requested'"+base).first();
+  const records=await rows(bind("SELECT id,kind,title,status,pickup,due"+(a.manage?",borrower_name":"")+" FROM loans WHERE status IN('requested','approved','collected')"+base+" ORDER BY CASE status WHEN 'requested' THEN 0 WHEN 'collected' THEN 1 ELSE 2 END, due, id LIMIT 3"));
+  return json({pending:summary.pending,records,manage:a.manage});
+ }
  if(p==='/api/loans'&&m==='GET'){
   const catalog=await rows(db.prepare('SELECT id,category,name,unit,note,enabled FROM loan_items '+(a.manage?'':'WHERE enabled=1 ')+'ORDER BY category,name,unit'));
   const records=await rows(a.manage?db.prepare('SELECT * FROM loans ORDER BY created_at DESC,id DESC'):db.prepare('SELECT * FROM loans WHERE borrower=? ORDER BY created_at DESC,id DESC').bind(u.email));
