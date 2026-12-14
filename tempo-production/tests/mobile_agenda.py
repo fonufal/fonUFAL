@@ -60,8 +60,13 @@ def run(browser, width, height, admin):
         size=page.evaluate("({view:document.documentElement.clientWidth,doc:document.documentElement.scrollWidth})")
         assert size["doc"]<=size["view"]+1,(name,width,size)
         assert not errors,(name,width,errors)
+        nav=page.evaluate("""() => [...document.querySelectorAll('#nav > *')].filter(e=>e.getClientRects().length).map(e=>({l:e.getBoundingClientRect().left,r:e.getBoundingClientRect().right}))""")
+        assert all(nav[i]["r"]<=nav[i+1]["l"]+1 for i in range(len(nav)-1)),(name,width,nav)
+        assert all(x["l"]>=-1 and x["r"]<=width+1 for x in nav),(name,width,nav)
     def tab(name,heading):
-        page.locator(f'[data-tab="{name}"]').click()
+        b=page.locator(f'[data-tab="{name}"]')
+        if b.is_visible(): b.click()
+        else: page.locator("#nav-more").select_option(name)
         page.locator("h1").filter(has_text=heading).wait_for()
         fits(name)
     fits("agenda")
@@ -97,6 +102,7 @@ def run(browser, width, height, admin):
         cell=visible.first
         assert cell.bounding_box()["height"]>=44
         assert page.locator("#metric").bounding_box()["y"]<page.locator("#editgrid").bounding_box()["y"]
+        assert page.locator("#editgrid").bounding_box()["y"]<height-110,(width,height,page.locator("#editgrid").bounding_box())
         page.screenshot(path=str(EVIDENCE/(prefix+"-week.png")),full_page=False)
         before=cell.get_attribute("aria-pressed")
         cell.tap()
