@@ -70,6 +70,9 @@ def run(browser, width, height, admin, role=None):
     page.locator("h1").filter(has_text="Coordenação" if v2 and admin else "Agenda").wait_for()
     def fits(name):
         size=page.evaluate("({view:document.documentElement.clientWidth,doc:document.documentElement.scrollWidth})")
+        if size["doc"]>size["view"]+1:
+            page.screenshot(path=str(EVIDENCE/(f"FAIL-{browser.browser_type.name}-{width}-{role}-{name}.png")),full_page=True)
+            print(page.evaluate("""() => [...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:e.getBoundingClientRect().right})).filter(e=>e.right>innerWidth+1).slice(0,25)"""),flush=True)
         assert size["doc"]<=size["view"]+1,(name,width,size)
         assert not errors,(name,width,errors)
         nav=page.evaluate("""() => [...document.querySelectorAll('#nav > *')].filter(e=>e.getClientRects().length).map(e=>({l:e.getBoundingClientRect().left,r:e.getBoundingClientRect().right}))""")

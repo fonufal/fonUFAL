@@ -77,3 +77,9 @@
 .calendar-v2 .dashboard-section h3{font-size:clamp(22px,3vw,28px)}
 .calendar-v2 :is(button,input,select,textarea):focus-visible{outline:2px solid #005e9e;outline-offset:2px}
 @media(max-width:850px){.calendar-v2 .nav button{font-size:12px}.calendar-v2 .week-layout .stack{position:fixed}.calendar-v2 .room-matrix th{overflow-wrap:normal}.calendar-v2 .room-switch button{flex:1}.calendar-v2 .editorial-heading h1{font-size:36px}.calendar-v2 .agenda-filters label{min-width:0}.calendar-v2 .agenda-filters select{min-width:0;width:100%}}
+
+/* Intrinsic sizing: avoid clipping at 320px on WebKit. */
+.calendar-v2 .top>*{min-width:0}.calendar-v2 .brand{min-width:0;flex-shrink:1}
+.calendar-v2 .dashboard-grid>*{min-width:0}.calendar-v2 .dashboard-section,.calendar-v2 .dash-plan{overflow-wrap:anywhere}
+.calendar-v2 .agenda-filters>*{min-width:0}.calendar-v2 .calendar-nav>*{min-width:0}
+@media(max-width:850px){.calendar-v2 .top:has(.agenda-context){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.calendar-v2 .brand img{width:clamp(82px,25vw,106px);min-width:0;flex-shrink:1}.calendar-v2 .brand span{font-size:clamp(19px,5.5vw,24px);padding-left:8px;white-space:nowrap}.calendar-v2 .brand{gap:7px}.calendar-v2 .controls.agenda-context{min-width:0;max-width:100%}.calendar-v2 .controls.agenda-context #logout{padding:6px 9px}.calendar-v2 .dashboard-grid{width:100%;min-width:0}.calendar-v2 .month-grid{min-width:0}.calendar-v2 .month-grid>*{min-width:0}.calendar-v2 .week-turn strong{min-width:0}.calendar-v2 .room-chart{width:100%;min-width:0}.calendar-v2 .room-person>*{min-width:0}.calendar-v2 .calendar-nav .nav-more select{width:100%;min-width:0;max-width:100%}}
