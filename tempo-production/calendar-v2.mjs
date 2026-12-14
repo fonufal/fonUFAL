@@ -132,7 +132,7 @@ export async function calendarRoute(r,env,u,body,json,enrollmentAllows){
   if(u.admin){
    const pending=await rows(db.prepare("SELECT s.id,s.project,COUNT(*) n FROM plans p JOIN memberships m ON m.scope_id=p.scope_id AND m.email=p.email JOIN scopes s ON s.id=p.scope_id WHERE s.open=1 AND p.status='submitted' GROUP BY s.id,s.project"));
    const unclassified=await rows(db.prepare("SELECT s.id,s.project,a.name,a.email FROM memberships m JOIN scopes s ON s.id=m.scope_id JOIN accounts a ON a.email=m.email LEFT JOIN calendar_profiles c ON c.scope_id=m.scope_id AND c.email=m.email WHERE s.open=1 AND c.role IS NULL"));
-   data.admin={pending,unclassified,sync:env.TEMPO_CALENDAR_MODE==='live'?'configured':'off'};
+   const health=await db.prepare('SELECT last_attempt,last_success,error FROM calendar_sync_health WHERE id=1').first();data.admin={pending,unclassified,health,sync:env.TEMPO_CALENDAR_MODE==='live'?'configured':'off'};
   }
   return json(data);
  }

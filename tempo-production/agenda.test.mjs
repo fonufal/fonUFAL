@@ -25,7 +25,7 @@ test('Intervalos de reservas',()=>{
 });
 function db(modern=false){
  const sql=new DatabaseSync(':memory:');
- for(const name of ['0001_initial.sql','0004_agenda.sql','0005_group.sql',...(modern?['0006_profiles_room.sql','0007_meetings.sql','0008_resources.sql','0009_single_presentation.sql','0010_integrity.sql','0011_stipends.sql']:[])])sql.exec(readFileSync(new URL('./migrations/'+name,import.meta.url),'utf8'));
+ for(const name of ['0001_initial.sql','0004_agenda.sql','0005_group.sql',...(modern?['0006_profiles_room.sql','0007_meetings.sql','0008_resources.sql','0009_single_presentation.sql','0010_integrity.sql','0011_stipends.sql','0012_calendar_sync.sql']:[])])sql.exec(readFileSync(new URL('./migrations/'+name,import.meta.url),'utf8'));
  const wrap=(q,args=[])=>({bind:(...a)=>wrap(q,a),first:async()=>sql.prepare(q).get(...args)||null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args)});
  sql.exec("INSERT INTO accounts(email,name) VALUES ('a@example.org','Pessoa A'),('b@example.org','Pessoa B'),('c@example.org','Coordenação')");
  return {sql,prepare:q=>wrap(q),batch:async a=>{for(const x of a)await x.run()}};
@@ -149,3 +149,12 @@ test('Histórico de apresentação conserva versões anteriores a cancelamento e
 });
 
 test('Uma bolsa IC vinculada a dois projetos utiliza um único planejamento',async()=>{const {sharedPlan,calendarRoute}=await import('./calendar-v2.mjs');const d=db(true),env={DB:d,TEMPO_AGENDA_ENABLED:'true',CALENDAR_V2_ENABLED:'true'};d.sql.exec("INSERT INTO scopes(id,project,semester) VALUES('s','Projeto 1','2030.1'),('t','Projeto 2','2030.1');INSERT INTO memberships(scope_id,email) VALUES('s','a@example.org'),('t','a@example.org');INSERT INTO calendar_profiles(scope_id,email,role) VALUES('s','a@example.org','ic'),('t','a@example.org','ic');");assert.equal((await sharedPlan(d,'s',u.email)).unclassified,true);await calendarRoute(req('calendar/stipends','PUT',{email:u.email,label:'IC 1',primary:'s',scopes:['s','t']}),env,admin,body,json,enrollment);assert.deepEqual(await sharedPlan(d,'t',u.email),{scope:'s',unclassified:false});assert.deepEqual(await sharedPlan(d,'s',u.email),{scope:'s',unclassified:false});});
+
+test('Importação Google ignora conteúdo privado e eventos de propriedade do Calendário',async()=>{
+ const {importable,sameEvent,activityEvent}=await import('./calendar-sync-v2.mjs');
+ const e={id:'external',summary:'fonUFAL: Seminário',visibility:'public',start:{dateTime:'2030-02-05T14:00:00-03:00'},end:{dateTime:'2030-02-05T15:00:00-03:00'}};
+ assert.equal(importable(e).start,'2030-02-05T17:00:00.000Z');assert.equal(importable({...e,visibility:'private'}),null);assert.equal(importable({...e,extendedProperties:{private:{tempoMeeting:'m'}}}),null);
+ assert.ok(sameEvent(e,{...e,start:{dateTime:'2030-02-05T17:00:00Z'}}));
+ const a=activityEvent({id:'x',title:'Seminário',description:'<script>',starts_at:e.start.dateTime,ends_at:e.end.dateTime,sync_revision:2});
+ assert.ok(a.description.includes('&lt;script&gt;'));assert.equal(a.extendedProperties.private.tempoActivity,'x');
+});
