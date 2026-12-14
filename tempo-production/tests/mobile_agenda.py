@@ -31,7 +31,8 @@ def run(browser, width, height, admin, role=None):
     today=datetime.now(timezone(timedelta(hours=-3))).date()
     monday=today-timedelta(days=today.weekday())
     room_days=[{"day":(monday+timedelta(days=i)).isoformat(),"people":[{"name":"Pesquisadora de teste","ranges":[{"start":16,"end":24}]},{"name":"Integrante com nome longo para validar a lista presencial","ranges":[{"start":18,"end":22}]}],"counts":[(int(16<=j<24)+int(18<=j<22)) for j in range(48)],"ownSlots":{"16":"p","17":"p"}} for i in range(7)]
-    ctx=browser.new_context(viewport={"width":width,"height":height},has_touch=True,is_mobile=True,device_scale_factor=1)
+    mobile=width<=850
+    ctx=browser.new_context(viewport={"width":width,"height":height},has_touch=mobile,is_mobile=mobile,device_scale_factor=1)
     page=ctx.new_page()
     errors=[]
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -75,6 +76,7 @@ def run(browser, width, height, admin, role=None):
             print(page.evaluate("""() => [...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:e.getBoundingClientRect().right})).filter(e=>e.right>innerWidth+1).slice(0,25)"""),flush=True)
         assert size["doc"]<=size["view"]+1,(name,width,size)
         assert not errors,(name,width,errors)
+        if not mobile: return
         nav=page.evaluate("""() => [...document.querySelectorAll('#nav > *')].filter(e=>e.getClientRects().length).map(e=>({l:e.getBoundingClientRect().left,r:e.getBoundingClientRect().right}))""")
         assert all(nav[i]["r"]<=nav[i+1]["l"]+1 for i in range(len(nav)-1)),(name,width,nav)
         assert all(x["l"]>=-1 and x["r"]<=width+1 for x in nav),(name,width,nav)
@@ -97,6 +99,17 @@ def run(browser, width, height, admin, role=None):
     if v2: assert page.locator(".dashboard-top").count()==1
     prefix=f"{browser.browser_type.name}-{width}-{role or ('admin' if admin else 'member')}"
     page.screenshot(path=str(EVIDENCE/(prefix+"-agenda.png")),full_page=True)
+    if not mobile:
+        tab("room","Ocupação presencial")
+        page.screenshot(path=str(EVIDENCE/(prefix+"-room.png")),full_page=True)
+        page.locator("[data-room-view=week]").click()
+        page.locator(".room-matrix").wait_for()
+        fits("room-week-desktop")
+        page.screenshot(path=str(EVIDENCE/(prefix+"-matrix.png")),full_page=True)
+        if admin: tab("team","Equipe");page.screenshot(path=str(EVIDENCE/(prefix+"-team.png")),full_page=True)
+        print(f"PASS {browser.browser_type.name} {width}x{height} {role} desktop",flush=True)
+        ctx.close()
+        return
     page.locator("[data-choose]").first.click()
     page.locator("#talk-form").wait_for()
     page.locator('#talk-form input[name="title"]').fill("Título fictício")
@@ -115,6 +128,11 @@ def run(browser, width, height, admin, role=None):
         assert page.locator(".room-roster").get_by_text("Pesquisadora de teste").is_visible()
         page.screenshot(path=str(EVIDENCE/(prefix+"-room.png")),full_page=True)
         page.locator("[data-room-view=week]").click()
+        page.locator(".room-matrix").wait_for()
+        assert page.locator(".room-matrix tbody tr").count()<=24
+        page.locator("#room-hours").click()
+        page.wait_for_function("document.querySelectorAll('.room-matrix tbody tr').length === 24")
+        page.locator("#room-hours").click()
         page.locator(".room-matrix").wait_for()
         fits("room-week")
         page.screenshot(path=str(EVIDENCE/(prefix+"-matrix.png")),full_page=True)
@@ -188,5 +206,7 @@ with sync_playwright() as p:
                 run(browser,width,height,admin)
             for role in ("ic","postgraduate","researcher","collaborator","admin"):
                 run(browser,width,height,role=="admin",role)
+        for role in ("researcher","admin"):
+            run(browser,1280,900,role=="admin",role)
         browser.close()
 server.shutdown()
