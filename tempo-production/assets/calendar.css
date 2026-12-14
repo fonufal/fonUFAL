@@ -157,3 +157,11 @@
 .calendar-v2 .skip-link:focus{transform:none}
 .calendar-v2 .room-switch button{min-height:44px}
 @media(max-width:850px){.calendar-v2 .dashboard-section{padding-bottom:10px}.calendar-v2 .dashboard-section .text-action{min-height:44px}.calendar-v2 .archive-filters{grid-template-columns:minmax(0,1fr)}}
+
+.calendar-v2 button.heat{height:28px;min-height:28px}
+.calendar-v2 .report-metrics:has(>div:only-child){grid-template-columns:minmax(0,1fr)}
+.calendar-v2 #report-filter{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr) auto;align-items:end;max-width:800px;margin-bottom:24px}
+.calendar-v2 #report-filter label{min-width:0}
+.calendar-v2 #report-filter select{width:100%;min-width:0}
+.calendar-v2 #report-filter button{min-height:44px}
+@media(max-width:850px){.calendar-v2 #report-filter{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.calendar-v2 #report-filter button{grid-column:1/-1}.calendar-v2 button.heat{min-height:30px}}
