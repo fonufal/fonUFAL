@@ -8,7 +8,7 @@ const tag=(l,today)=>'<span class="loan-status status-'+esc(l.status)+'">'+esc(l
 const actions={requested:[['approved','Aprovar'],['rejected','Recusar'],['cancelled','Cancelar']],approved:[['collected','Registrar retirada'],['cancelled','Cancelar']],collected:[['returned','Registrar devolução']]};
 let viewKey='',view='request';
 export async function showLoans({api,toast,me,admin=false,reload}){
- const main=document.getElementById('main'),token={};main.loanRequest=token;document.body.classList.remove('loan-editing');const key=me.email+'|'+admin;if(key!==viewKey){viewKey=key;view=admin?'records':'request'}
+ const main=document.getElementById('main'),token={};main.loanRequest=token;main.loanEditAbort?.abort();const editAbort=new AbortController();main.loanEditAbort=editAbort;document.body.classList.remove('loan-editing');const key=me.email+'|'+admin;if(key!==viewKey){viewKey=key;view=admin?'records':'request'}
  const current=()=>main.loanRequest===token;
  main.innerHTML='<p>Carregando empréstimos…</p>';
  try{
@@ -26,10 +26,28 @@ export async function showLoans({api,toast,me,admin=false,reload}){
   main.innerHTML=header(admin?'Gestão de empréstimos':'Empréstimos',admin?'Solicitações de equipamentos do Laboratório de Fonética e livros da biblioteca do fonUFAL.':'Solicite equipamentos do Laboratório de Fonética ou livros da biblioteca do fonUFAL.')+metrics+'<nav class="loan-tabs" aria-label="Seções de empréstimos">'+(admin?'<button data-loan-tab="records">Solicitações</button><button data-loan-tab="catalog">Catálogo</button>':'<button data-loan-tab="request">Solicitar</button><button data-loan-tab="records">Meus empréstimos</button>')+'</nav><div class="loan-layout loan-single'+(admin?' is-admin':'')+'">'+(admin?'':form)+'<section class="loan-panel loan-list" data-loan-view="records"><h2>'+(admin?'Solicitações e histórico':'Meus empréstimos')+'</h2>'+filter+'<p id="loan-count" class="muted"></p><div id="loan-records"></div></section>'+editor+'</div>';
   const $=id=>document.getElementById(id);
   const layout=main.querySelector('.loan-layout'),editSelector='textarea,input:not([type=checkbox]):not([type=radio])';
-  const restoreNav=()=>document.body.classList.remove('loan-editing');
-  const focusNav=()=>{if(current())document.body.classList.toggle('loan-editing',!!layout.contains(document.activeElement)&&document.activeElement.matches(editSelector)&&!document.activeElement.closest('[hidden]'))};
-  layout.addEventListener('focusin',focusNav);layout.addEventListener('focusout',()=>queueMicrotask(focusNav));
-  layout.addEventListener('pointerdown',e=>{if(document.body.classList.contains('loan-editing')&&!e.target.closest(editSelector)&&!e.target.closest('label')){document.activeElement?.blur();restoreNav()}});
+  // WebKit native date controls may delegate focus to their internal editor.
+  // Track the control receiving the interaction, not only document.activeElement.
+  let editingField=null;
+  const restoreNav=()=>{editingField=null;document.body.classList.remove('loan-editing')};
+  const fieldFor=target=>{
+   if(!(target instanceof Element)||!layout.contains(target))return null;
+   const field=target.closest(editSelector)||target.closest('label')?.querySelector(editSelector);
+   return field&&!field.disabled&&!field.closest('[hidden]')?field:null;
+  };
+  const begin=field=>{if(current()&&field){editingField=field;document.body.classList.add('loan-editing')}};
+  const listen=(type,handler,passive=false)=>document.addEventListener(type,handler,{capture:true,passive,signal:editAbort.signal});
+  const interact=e=>{
+   if(!current())return;
+   const field=fieldFor(e.target);
+   if(field){begin(field);return}
+   if(editingField){const previous=editingField;restoreNav();if(document.activeElement===previous)previous.blur()}
+  };
+  listen('pointerdown',interact);listen('touchstart',interact,true);listen('click',interact);
+  listen('focus',e=>{if(!current())return;const field=fieldFor(e.target);if(field)begin(field);else if(editingField)restoreNav()});
+  listen('blur',e=>{if(!current()||e.target!==editingField)return;const next=fieldFor(e.relatedTarget);if(next)begin(next);else restoreNav()});
+  listen('change',e=>{if(current()&&e.target===editingField&&editingField.type==='date'){const previous=editingField;restoreNav();if(document.activeElement===previous)previous.blur()}});
+  listen('keydown',e=>{if(current()&&e.key==='Escape'&&editingField){const previous=editingField;restoreNav();previous.blur()}});
   const activate=()=>{main.querySelectorAll('[data-loan-view]').forEach(el=>el.hidden=el.dataset.loanView!==view);main.querySelectorAll('[data-loan-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.loanTab===view)))};
   for(const b of main.querySelectorAll('[data-loan-tab]'))b.onclick=()=>{if(b.dataset.loanTab===view)return;if(main.dataset.formDirty==='yes'&&!confirm('Descartar alterações ainda não salvas?'))return;if(main.dataset.formDirty==='yes'){main.querySelectorAll('form').forEach(f=>f.reset());delete main.dataset.formDirty;}restoreNav();view=b.dataset.loanTab;activate();if(view==='request')main.querySelector('#loan-form')?.dispatchEvent(new Event('change'));};
   activate();

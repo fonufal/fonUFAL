@@ -193,10 +193,19 @@ def run(browser, width, height, admin, role=None):
         for key in ("pickup","due"):
             el=form.locator(f"[name={key}]")
             assert el.evaluate("e=>{const b=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return b.left>=p.left-1&&b.right<=p.right+1&&b.right<=document.documentElement.clientWidth+1&&b.width>0}"),(width,key)
+            # A native date widget can delegate or decline programmatic focus
+            # in WebKit. Check keyboard focus when obtained, and always test
+            # the actual touch path; neither visibility assertion is waived.
             el.focus()
-            page.locator("#nav").wait_for(state="hidden")
-            el.blur()
-            page.locator("#nav").wait_for(state="visible")
+            if el.evaluate("e=>document.activeElement===e"):
+                page.locator("#nav").wait_for(state="hidden",timeout=5000)
+                el.blur()
+                page.locator("#nav").wait_for(state="visible",timeout=5000)
+            el.tap()
+            page.locator("#nav").wait_for(state="hidden",timeout=5000)
+            assert page.locator("body").evaluate("e=>e.classList.contains('loan-editing')"),(width,key)
+            page.locator(".page-heading h1").tap()
+            page.locator("#nav").wait_for(state="visible",timeout=5000)
         reason=form.locator("[name=reason]")
         reason.scroll_into_view_if_needed()
         reason.focus()
@@ -205,6 +214,10 @@ def run(browser, width, height, admin, role=None):
         page.screenshot(path=str(EVIDENCE/(prefix+"-loan-mobile-edit.png")),full_page=False)
         reason.blur()
         page.locator("#nav").wait_for(state="visible")
+        reason.tap()
+        page.locator("#nav").wait_for(state="hidden",timeout=5000)
+        page.locator(".page-heading h1").tap()
+        page.locator("#nav").wait_for(state="visible",timeout=5000)
         fits("loans")
     if v2 and role=="ic" and width in (320,430):
         tab("loans","Empréstimos")
@@ -444,12 +457,17 @@ def run(browser, width, height, admin, role=None):
     ctx.close()
 
 with sync_playwright() as p:
-    for engine in (p.chromium,p.webkit):
+    # Exercise the previously failing WebKit IC narrow screen first,
+    # without dropping or duplicating any scenario in the complete matrix.
+    for engine in (p.webkit,p.chromium):
         browser=engine.launch()
+        if engine.name=="webkit":
+            run(browser,320,740,False,"ic")
         for width,height in ((320,740),(390,844),(430,932)):
             for admin in (False,True):
                 run(browser,width,height,admin)
             for role in ("ic","postgraduate","researcher","collaborator","admin"):
+                if engine.name=="webkit" and width==320 and role=="ic": continue
                 run(browser,width,height,role=="admin",role)
         for role in ("ic","researcher","admin"):
             run(browser,1280,900,role=="admin",role)
