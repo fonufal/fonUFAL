@@ -33,6 +33,7 @@ test("homologation gate refuses non-test enrollment before recording a verified 
    const h={Cookie:"__Host-tempo-state=fixture; __Host-tempo-pkce=fixture"};
    let r=await worker.fetch(new Request(env.APP_ORIGIN+"/auth/callback?state=fixture&code=fixture",{headers:h}),env);
    assert.equal(r.status,403); assert.equal(count,2); assert.equal(dbReads,0);
+   await assertAuthPage(r,403,["student@example.org","synthetic-student-id","synthetic-only"]);
  } finally{globalThis.fetch=old;}
 });
 function enrollmentEnv(){
@@ -58,4 +59,63 @@ test("only configured HTTPS origin accepts requests; invalid local configuration
  for(const p of ["/","/api/me","/auth/login"])assert.equal((await worker.fetch(new Request("https://unconfigured.example.org"+p),env)).status,404);
  assert.equal((await worker.fetch(new Request(env.APP_ORIGIN+"/api/me"),{...env,APP_ORIGIN:undefined})).status,503);
  assert.equal((await worker.fetch(new Request(env.APP_ORIGIN+"/api/me"),{...env,APP_ORIGIN:env.APP_ORIGIN+"/"})).status,503);
+});
+
+async function assertAuthPage(r,status,secrets=[]){
+ assert.equal(r.status,status);
+ assert.match(r.headers.get("Content-Type"),/^text\/html;\s*charset=UTF-8$/i);
+ assert.equal(r.headers.get("Cache-Control"),"no-store");
+ assert.equal(r.headers.get("Referrer-Policy"),"no-referrer");
+ assert.equal(r.headers.get("X-Content-Type-Options"),"nosniff");
+ assert.equal(r.headers.get("X-Frame-Options"),"DENY");
+ const csp=r.headers.get("Content-Security-Policy");
+ assert.match(csp,/default-src 'none'/);
+ assert.match(csp,/frame-ancestors 'none'/);
+ assert.match(csp,/form-action 'none'/);
+ assert.equal(r.headers.has("Location"),false);
+ assert.equal(r.headers.has("Set-Cookie"),false);
+ const html=await r.text();
+ assert.match(html,/<html lang="pt-BR">/);
+ assert.match(html,/<h1>Não foi possível entrar<\/h1>/);
+ assert.match(html,/<a href="\/">Voltar à tela de login<\/a>/);
+ assert.match(html,/src="\/fonufal\.svg" alt="fonUFAL"/);
+ assert.doesNotMatch(html,/<script|<form/i);
+ for(const secret of secrets)assert.ok(!html.includes(secret),"Auth error must not reflect a secret or upstream detail");
+}
+
+test("browser auth errors use the branded page with a fixed safe return and retain statuses",async()=>{
+ const env={...fakeEnv()};
+ const req=p=>new Request(env.APP_ORIGIN+p);
+ await assertAuthPage(await worker.fetch(req("/auth/login?next=https://outside.example/"),env),503,["outside.example","Autenticação ainda não configurada"]);
+ await assertAuthPage(await worker.fetch(req("/auth/callback?state=state-secret&code=code-secret&error_description=provider-secret"),env),400,["state-secret","code-secret","provider-secret"]);
+ await assertAuthPage(await worker.fetch(new Request("https://other.example/auth/login?next=https://outside.example/"),env),404,["other.example","outside.example"]);
+});
+
+test("OAuth provider failures retain 401 or 500 without exposing the provider or thrown error",async()=>{
+ const env={...fakeEnv(),GOOGLE_CLIENT_ID:"id-fixture",GOOGLE_CLIENT_SECRET:"secret-fixture"};
+ const r=()=>new Request(env.APP_ORIGIN+"/auth/callback?state=state-fixture&code=code-secret",{headers:{Cookie:"__Host-tempo-state=state-fixture; __Host-tempo-pkce=pkce-secret"}});
+ const savedFetch=globalThis.fetch;
+ try{
+   globalThis.fetch=async()=>new Response('provider-sensitive',{status:401});
+   await assertAuthPage(await worker.fetch(r(),env),401,["provider-sensitive","code-secret","pkce-secret","secret-fixture"]);
+   globalThis.fetch=async()=>{throw Error("private-exception-info")};
+   await assertAuthPage(await worker.fetch(r(),env),500,["private-exception-info"]);
+ }finally{globalThis.fetch=savedFetch}
+});
+
+test("successful login keeps the OAuth redirect; non-navigation errors remain JSON",async()=>{
+ const env={...fakeEnv(),GOOGLE_CLIENT_ID:"id-fixture",GOOGLE_CLIENT_SECRET:"secret-fixture"};
+ const r=await worker.fetch(new Request(env.APP_ORIGIN+"/auth/login"),env);
+ assert.equal(r.status,303);
+ const dest=new URL(r.headers.get("Location"));
+ assert.equal(dest.origin,"https://accounts.google.com");
+ assert.equal(dest.searchParams.get("redirect_uri"),env.APP_ORIGIN+"/auth/callback");
+ assert.equal(dest.searchParams.get("code_challenge_method"),"S256");
+ assert.equal(r.headers.getSetCookie().length,2);
+ const api=await worker.fetch(new Request(env.APP_ORIGIN+"/api/me"),env);
+ assert.equal(api.status,401);
+ assert.deepEqual(await api.json(),{error:"Entre com sua conta Google."});
+ const nonNavigation=await worker.fetch(new Request(env.APP_ORIGIN+"/auth/login",{method:"POST"}),env);
+ assert.equal(nonNavigation.status,405);
+ assert.deepEqual(await nonNavigation.json(),{error:"Método inválido."});
 });

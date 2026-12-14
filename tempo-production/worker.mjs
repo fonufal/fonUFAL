@@ -10,6 +10,36 @@ const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",enc.
 const challenge=async s=>btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(s))))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,"Content-Type":"application/json;charset=UTF-8"}});
+// Standalone navigation fallback; request and upstream error details never enter this document.
+const authErrorPage = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Não foi possível entrar | Calendário fonUFAL</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/agenda.css">
+<link rel="stylesheet" href="/calendar.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Ir para o conteúdo</a>
+<header><div class="top"><div class="brand"><img src="/fonufal.svg" alt="fonUFAL"><span>Calendário</span></div></div></header>
+<main id="main" tabindex="-1">
+<section class="panel login">
+<div class="eyebrow">fonUFAL</div>
+<h1>Não foi possível entrar</h1>
+<p>Volte à tela de login e tente novamente com a conta Google autorizada.</p>
+<a href="/">Voltar à tela de login</a>
+</section>
+</main>
+</body>
+</html>`;
+const authError=(status)=>new Response(authErrorPage,{status,headers:{
+ ...headers,
+ "Content-Type":"text/html; charset=UTF-8",
+ "Content-Security-Policy":"default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+}});
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
 const cookie=(name,val,age)=>name+"="+val+"; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age="+age;
 const cookies=r=>Object.fromEntries((r.headers.get("Cookie")||"").split(";").map(x=>x.trim().split("=")).filter(x=>x.length===2));
@@ -54,4 +84,8 @@ if(p==="/api/admin/team"&&method==="GET"){if(!(u.admin||v2(env)&&await can(db,u,
 if(p==="/api/admin/history"&&method==="GET"){if(!(u.admin||v2(env)&&await can(db,u,'project',id)))fail(403,"Projeto não autorizado.");await scopeCheck(db,u,id);let q=await db.prepare("SELECT * FROM history WHERE scope_id=? ORDER BY id DESC LIMIT 500").bind(id).all();return json({history:q.results.map(row)})}
 if(p==="/api/admin/review"&&method==="PUT"){if(!(u.admin||v2(env)&&await can(db,u,'project',id)))fail(403,"Projeto não autorizado.");await scopeCheck(db,u,id,true);let b=await body(r),e=String(b.email||"").toLowerCase(),note=typeof b.note==="string"?b.note.trim().slice(0,500):"";if(!emailValid(e)||!Number.isInteger(b.version)||!["approve","return"].includes(b.action))fail(400,"Revisão inválida.");let x=await db.prepare("SELECT * FROM plans WHERE scope_id=? AND email=?").bind(id,e).first();const pol=v2(env)?await policy(db,id,e):{role:"ic",min_slots:MIN};if(v2(env)&&b.action==='approve'){const shared=await sharedPlan(db,id,e);if(shared.scope!==id||shared.unclassified)fail(409,'Revise os vínculos da bolsa antes da homologação.');}if(!pol.role||!x||x.version!==b.version||!canReview(x.status,b.action,x.slots,pol.min_slots))fail(409,"Planejamento alterado ou não submetido.");let y=await db.prepare("UPDATE plans SET status=?,active_slots=CASE WHEN ?='approved' THEN slots ELSE active_slots END,note=?,version=version+1,updated=CURRENT_TIMESTAMP WHERE scope_id=? AND email=? AND version=? AND status='submitted' AND EXISTS(SELECT 1 FROM scopes WHERE id=? AND open=1) AND EXISTS(SELECT 1 FROM memberships WHERE scope_id=? AND email=?) RETURNING version").bind(b.action==="approve"?"approved":"revision",b.action==="approve"?"approved":"revision",note,id,e,b.version,id,id,e).first();if(!y)fail(409,"Registro alterado. Recarregue.");return json({ok:true})}
 fail(404,"Recurso não encontrado.")}
-export default {scheduled(_event,env,ctx){ctx.waitUntil(Promise.allSettled([runScheduledNotifications(env),syncAgenda(env)]));},async fetch(r,env){try{return await handle(r,env)}catch(e){return json({error:e.status?e.message:"Falha interna. Tente novamente."},e.status||500)}}};
+export default {scheduled(_event,env,ctx){ctx.waitUntil(Promise.allSettled([runScheduledNotifications(env),syncAgenda(env)]));},async fetch(r,env){try{return await handle(r,env)}catch(e){
+ const path=new URL(r.url).pathname;
+ if(r.method==="GET"&&(path==="/auth/login"||path==="/auth/callback"))return authError(e.status||500);
+ return json({error:e.status?e.message:"Falha interna. Tente novamente."},e.status||500)
+}}};
