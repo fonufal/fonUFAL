@@ -25,3 +25,6 @@ TEMPO_EMAIL_MODE = "off"
 # Enable only after migration and staging validation. Calendar remains off until approved.
 TEMPO_AGENDA_ENABLED = "false"
 TEMPO_CALENDAR_MODE = "off"
+
+# Isolated development; do not enable on the existing deployment.
+CALENDAR_V2_ENABLED = "false"
