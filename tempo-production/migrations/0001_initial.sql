@@ -1,0 +1,11 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS accounts(email TEXT PRIMARY KEY, sub TEXT UNIQUE, name TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS scopes(id TEXT PRIMARY KEY, project TEXT NOT NULL, semester TEXT NOT NULL, open INTEGER NOT NULL DEFAULT 1 CHECK(open IN(0,1)), UNIQUE(project,semester));
+CREATE TABLE IF NOT EXISTS memberships(scope_id TEXT NOT NULL REFERENCES scopes(id), email TEXT NOT NULL REFERENCES accounts(email), PRIMARY KEY(scope_id,email));
+CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,email TEXT NOT NULL REFERENCES accounts(email), expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS plans(scope_id TEXT NOT NULL REFERENCES scopes(id), email TEXT NOT NULL REFERENCES accounts(email), slots TEXT NOT NULL DEFAULT '{}', active_slots TEXT, status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN('draft','submitted','approved','revision')), version INTEGER NOT NULL DEFAULT 0, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, note TEXT NOT NULL DEFAULT '', PRIMARY KEY(scope_id,email));
+CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY AUTOINCREMENT,scope_id TEXT NOT NULL,email TEXT NOT NULL,version INTEGER NOT NULL,slots TEXT NOT NULL,active_slots TEXT,status TEXT NOT NULL,note TEXT NOT NULL,updated TEXT NOT NULL,UNIQUE(scope_id,email,version));
+CREATE TRIGGER IF NOT EXISTS plan_insert AFTER INSERT ON plans BEGIN INSERT INTO history(scope_id,email,version,slots,active_slots,status,note,updated) VALUES(new.scope_id,new.email,new.version,new.slots,new.active_slots,new.status,new.note,new.updated); END;
+CREATE TRIGGER IF NOT EXISTS plan_update AFTER UPDATE ON plans WHEN new.version<>old.version BEGIN INSERT INTO history(scope_id,email,version,slots,active_slots,status,note,updated) VALUES(new.scope_id,new.email,new.version,new.slots,new.active_slots,new.status,new.note,new.updated); END;
+CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);
+CREATE INDEX IF NOT EXISTS history_person ON history(scope_id,email,id);
