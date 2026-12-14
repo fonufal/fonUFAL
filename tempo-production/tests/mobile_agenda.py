@@ -40,7 +40,8 @@ def run(browser, width, height, admin, role=None):
     free2_day=(datetime.fromisoformat(day)+timedelta(days=14)).date().isoformat()
     free_meeting={**meeting,"id":"free","day":free_day,"starts_at":free_day+"T17:00:00.000Z","ends_at":free_day+"T19:00:00.000Z"}
     free2_meeting={**meeting,"id":"free2","day":free2_day,"starts_at":free2_day+"T17:00:00.000Z","ends_at":free2_day+"T19:00:00.000Z"}
-    state={"talks":[dict(talk)],"plan":dict(plan),"posts":[],"attendance":[],"weekly":{},"overrides":{}}
+    past_talk={**talk,"meeting_id":"old","title":"Apresentação histórica de teste","outcome":"completed","visibility":"internal"}
+    state={"talks":[dict(talk),past_talk] if v2 else [dict(talk)],"plan":dict(plan),"posts":[],"attendance":[],"weekly":{},"overrides":{}}
     def api(route):
         path=route.request.url.split("/api/")[1].split("?")[0]
         method=route.request.method
@@ -53,6 +54,9 @@ def run(browser, width, height, admin, role=None):
                         if t["meeting_id"]==b["id"] and t["mine"]: t["outcome"]="cancelled"
                 else:
                     state["talks"].append({"meeting_id":b["id"],"title":b["title"],"abstract":b["abstract"],"presenter":"Pessoa Teste","kind":b["kind"],"duration":b["duration"],"material":b["material"],"mine":1,"outcome":"scheduled","visibility":b.get("visibility","public")})
+            if path=="agenda/series" and b.get("preview"):
+                route.fulfill(status=200,content_type="application/json",body=json.dumps({"dates":[{"day":free_day,"exists":False},{"day":free2_day,"exists":False}]}))
+                return
             if path=="agenda/move":
                 for t in state["talks"]:
                     if t["meeting_id"]==b["from"] and t["mine"] and t.get("outcome")=="scheduled":
@@ -69,7 +73,9 @@ def run(browser, width, height, admin, role=None):
             value={
                 "me":{"user":{"name":"Pessoa Teste","email":"test@example.org","admin":admin},"scopes":[test_scope] if (not v2 or scoped_role or admin) else [],"agenda":True,"calendarV2":v2},
                 "agenda":{"meetings":[past,meeting,free_meeting,free2_meeting] if v2 else [past,meeting],"talks":state["talks"],"meet":"https://meet.google.com/abc-defg-hij"},
-                "group":{"activities":[],"resources":[{"id":"e","name":"Equipamento fictício","kind":"equipment"},{"id":"o","name":"Orientador fictício","kind":"orientation"}],"availability":[],"minutes":[],"members":[]},
+                "group":{"activities":[],"resources":[{"id":"e","name":"Equipamento fictício","kind":"equipment","manage":admin},{"id":"o","name":"Orientador fictício","kind":"orientation","manage":admin}],"availability":[],"minutes":[],"members":[{"email":"member@example.org","name":"Integrante de teste"}] if admin else [],"projects":[{**scope,"manage":admin}]},
+                "calendar/delegates":{"grants":[]},
+                "calendar/stipends":{"stipends":[],"profiles":[{"email":"member@example.org","scope_id":"scope","project":scope["project"],"semester":scope["semester"]}]},
                 "group/availability-map":{"total":5,"slots":{"0-14":4}},
                 "plan":{"plan":state["plan"],"history":[]},
                 "admin/team":{"team":team},
@@ -109,6 +115,13 @@ def run(browser, width, height, admin, role=None):
         page.locator("h1").filter(has_text=heading).wait_for()
         fits(name)
     fits("agenda")
+    if v2:
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.classList.contains('skip-link')")
+        page.keyboard.press("Enter")
+        assert page.evaluate("document.activeElement.id==='main'")
+        assert page.locator("#nav").get_attribute("aria-label")
+        assert page.locator("h1").count()==1
     assert page.locator(".month-grid [data-date]").count()>=28
     page.locator("#month-next").click()
     fits("month-next")
@@ -129,6 +142,10 @@ def run(browser, width, height, admin, role=None):
         fits("room-week-desktop")
         page.screenshot(path=str(EVIDENCE/(prefix+"-matrix.png")),full_page=True)
         if admin: tab("team","Equipe");page.screenshot(path=str(EVIDENCE/(prefix+"-team.png")),full_page=True)
+        tab("report","Relatório semestral")
+        page.locator("#report-csv").wait_for()
+        fits("report-desktop")
+        page.screenshot(path=str(EVIDENCE/(prefix+"-report.png")),full_page=True)
         print(f"PASS {browser.browser_type.name} {width}x{height} {role} desktop",flush=True)
         ctx.close()
         return
@@ -163,6 +180,9 @@ def run(browser, width, height, admin, role=None):
     tab("archive","Acervo")
     if v2:
         page.locator("#archive-kind").select_option("Resultados")
+        assert page.get_by_text("Apresentação histórica de teste",exact=True).count()==1
+        page.locator("#archive-outcome").select_option("cancelled")
+        assert page.get_by_text("Apresentação histórica de teste",exact=True).count()==0
         fits("archive-filter")
         page.locator("#archive-reset").click()
         tab("report","Relatório semestral")
@@ -240,6 +260,29 @@ def run(browser, width, height, admin, role=None):
         assert page.locator("[data-review][data-action=approve]").evaluate("e=>e.closest('tr').textContent.includes('Nome de bolsista fictício')")
         page.screenshot(path=str(EVIDENCE/(prefix+"-team.png")),full_page=True)
         tab("group-admin","Acessos")
+        if v2 and width==390:
+            f=page.locator("[data-operation=delegate]")
+            f.locator("[name=email]").select_option("member@example.org")
+            f.locator("button.primary").click()
+            page.wait_for_function("document.querySelector('#delegate-list')!==null")
+            assert any(p=="calendar/delegates" and b["email"]=="member@example.org" for p,b in state["posts"])
+            page.locator("[data-operation=stipend]").wait_for()
+            f=page.locator("[data-operation=stipend]")
+            f.locator("[name=email]").select_option("member@example.org")
+            f.locator("[name=label]").fill("IC teste")
+            f.locator("button.primary").click()
+            page.wait_for_function("document.querySelector('#stipend-editor')!==null")
+            assert any(p=="calendar/stipends" and b["primary"]=="scope" for p,b in state["posts"])
+            tab("activities","Pesquisa")
+            f=page.locator("[data-operation=qualification]")
+            f.evaluate("e=>e.closest('details').open=true")
+            f.locator("[name=email]").fill("member@example.org")
+            f.locator("[name=scope]").select_option("scope")
+            f.locator("button.primary").click()
+            page.wait_for_function("document.querySelector('[data-operation=qualification]')!==null")
+            assert any(p=="group/qualification" and b["scope"]=="scope" for p,b in state["posts"])
+            fits("management")
+            page.screenshot(path=str(EVIDENCE/(prefix+"-management.png")),full_page=True)
         tab("admin","Administração")
     tab("profile","Perfil")
     print(f"PASS {browser.browser_type.name} {width}x{height} {role or ('coordenação' if admin else 'bolsista')}",flush=True)

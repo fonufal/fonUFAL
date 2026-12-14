@@ -185,3 +185,73 @@ test('Relatório semestral: delimitação de período, registros próprios e aut
  d.sql.exec("INSERT INTO calendar_delegates(email,capability,object_id) VALUES('b@example.org','project','s')");
  assert.equal((await semesterReport(d,v,'2030.1','s')).activities.length,1);
 });
+
+test('Delegação de reuniões: concessão e revogação, prévia semestral e criação idempotente',async()=>{
+ const {calendarRoute}=await import('./calendar-v2.mjs');const d=db(true),env={DB:d,TEMPO_AGENDA_ENABLED:'true',CALENDAR_V2_ENABLED:'true'};
+ const ag=(p,m,w,b)=>agendaRoute(req(p,m,b),env,w,body,json),cal=(p,m,w,b)=>calendarRoute(req(p,m,b),env,w,body,json,enrollment);
+ d.sql.exec("INSERT INTO agenda_members(email) VALUES('a@example.org'),('b@example.org')");
+ const series={from:'2030-02-01',to:'2030-02-28',start:'14:00',end:'16:00',capacity:120,excluded:['2030-02-12']};
+ await assert.rejects(ag('agenda/series','POST',u,series),{status:403});
+ await assert.rejects(cal('calendar/delegates','PUT',u,{email:u.email,capability:'meetings',object:'*'}),{status:403});
+ await cal('calendar/delegates','PUT',admin,{email:u.email,capability:'meetings',object:'*'});
+ const preview=await ag('agenda/series','POST',u,{...series,preview:true});assert.deepEqual(preview.dates.map(x=>x.day),['2030-02-05','2030-02-19','2030-02-26']);
+ assert.equal(d.sql.prepare('SELECT COUNT(*) n FROM agenda_meetings').get().n,0);
+ await ag('agenda/series','POST',u,series);await ag('agenda/series','POST',u,series);
+ assert.equal(d.sql.prepare('SELECT COUNT(*) n FROM agenda_meetings').get().n,3);
+ await cal('calendar/delegates','PUT',admin,{email:u.email,capability:'meetings',object:'*',remove:true});
+ await assert.rejects(ag('agenda/series','POST',u,series),{status:403});
+});
+test('Reserva técnica: qualificação, aprovação, intervalo, cancelamento e bloqueio de manutenção',async()=>{
+ const d=db(true),env={DB:d,TEMPO_AGENDA_ENABLED:'true',CALENDAR_V2_ENABLED:'true'},call=(p,m,w,b)=>groupRoute(req(p,m,b),env,w,body,json,enrollment);
+ d.sql.exec("INSERT INTO scopes(id,project,semester) VALUES('s','Projeto','2030.1');INSERT INTO memberships(scope_id,email) VALUES('s','a@example.org'),('s','b@example.org');");
+ await call('group/resource','POST',admin,{name:'Equipamento teste',kind:'equipment',unit:'Laboratório fictício',manager:admin.email,buffer:15,restricted:true});
+ const resource=d.sql.prepare('SELECT id FROM agenda_resources').get().id;
+ const booking={kind:'booking',title:'Ensaio',scope:'s',resource,start:'2030-02-05T14:00',end:'2030-02-05T15:00'};
+ await assert.rejects(call('group/activity','POST',u,booking),{status:403});
+ await assert.rejects(call('group/qualification','PUT',u,{resource,email:u.email,scope:'s'}),{status:403});
+ await call('group/qualification','PUT',admin,{resource,email:u.email,scope:'s'});
+ const {id}=await call('group/activity','POST',u,booking);
+ assert.equal(d.sql.prepare('SELECT approval FROM agenda_activities WHERE id=?').get(id).approval,'pending');
+ await assert.rejects(call('group/approve','PUT',v,{id,approval:'approved'}),{status:403});
+ await call('group/approve','PUT',admin,{id,approval:'approved'});
+ assert.equal(d.sql.prepare('SELECT approval FROM agenda_activities WHERE id=?').get(id).approval,'approved');
+ await assert.rejects(call('group/activity','POST',u,{...booking,start:'2030-02-05T15:05',end:'2030-02-05T16:00'}),{status:409});
+ assert.equal((await call('group','GET',v)).activities.find(x=>x.id===id).title,'Horário ocupado');
+ await call('group/cancel','PUT',u,{id});
+ await call('group/block','POST',admin,{resource,start:booking.start,end:booking.end,reason:'Manutenção'});
+ await assert.rejects(call('group/activity','POST',u,booking),{status:409});
+});
+test('Reconciliação Google simulada: paginação, falha parcial, privacidade e conflito remoto',async()=>{
+ const {reconcileCalendar}=await import('./calendar-sync-v2.mjs');const d=db(true),base='https://calendar.invalid/events',env={DB:d};
+ const start=new Date(Date.now()+7*86400000).toISOString(),end=new Date(Date.now()+7*86400000+3600000).toISOString();
+ const publicEvent={id:'p',summary:'fonUFAL: Evento',visibility:'public',start:{dateTime:start},end:{dateTime:end}};
+ const hidden={...publicEvent,id:'h',visibility:'private'};
+ const owned={...publicEvent,id:'managed',etag:'new',extendedProperties:{private:{tempoMeeting:'m'}}};
+ d.sql.prepare("INSERT INTO agenda_meetings(id,day,starts_at,ends_at,capacity,revision,synced_revision,sync_state,google_id,remote_etag) VALUES(?,?,?,?,60,1,1,'synced','managed','old')").run('m',start.slice(0,10),start,end);
+ let n=0;
+ await reconcileCalendar(env,async()=>{n++;return Response.json(n===1?{items:[publicEvent,hidden],nextPageToken:'p2'}:{items:[owned]})},base);
+ assert.equal(n,2);assert.deepEqual(d.sql.prepare('SELECT google_id FROM calendar_external_events').all().map(x=>x.google_id),['p']);
+ assert.equal(d.sql.prepare("SELECT sync_state FROM agenda_meetings WHERE id='m'").get().sync_state,'conflict');
+ n=0;await reconcileCalendar(env,async()=>{n++;return n===1?Response.json({items:[],nextPageToken:'next'}):new Response('',{status:503})},base);
+ assert.equal(d.sql.prepare('SELECT COUNT(*) n FROM calendar_external_events').get().n,1);
+ assert.equal(d.sql.prepare('SELECT error FROM calendar_sync_health WHERE id=1').get().error,'calendar_read');
+});
+test('Publicação de atividade simulada: criação única, atualização e retirada',async()=>{
+ const {syncActivities}=await import('./calendar-sync-v2.mjs');const d=db(true),env={DB:d,TEMPO_AGENDA_ENABLED:'true',CALENDAR_V2_ENABLED:'true'},base='https://calendar.invalid/events';
+ const {id}=await groupRoute(req('group/activity','POST',{kind:'scientific',title:'Evento público',start:'2030-02-05T14:00',end:'2030-02-05T15:00',public:true}),env,admin,body,json,enrollment);
+ const remote=new Map(),writes=[];let revision=0;
+ const request=async(url,method='GET',payload,etag)=>{
+  const u=new URL(url),key=u.pathname.split('/').at(-1),list=key==='events';
+  if(method==='GET')return list?Response.json({items:[]}):remote.has(key)?Response.json(remote.get(key)):new Response('',{status:404});
+  writes.push(method);
+  if(method==='DELETE'){assert.equal(etag,remote.get(key).etag);remote.delete(key);return new Response(null,{status:204})}
+  if(method==='POST'){assert.equal(list,true);const x={...payload,etag:'v'+(++revision)};remote.set(x.id,x);return Response.json(x)}
+  if(method==='PATCH'){assert.equal(etag,remote.get(key).etag);const x={...remote.get(key),...payload,etag:'v'+(++revision)};remote.set(key,x);return Response.json(x)}
+  throw Error('unexpected method');
+ };
+ await syncActivities(env,request,base);await syncActivities(env,request,base);assert.deepEqual(writes,['POST']);assert.equal(remote.size,1);
+ d.sql.prepare("UPDATE agenda_activities SET title='Evento atualizado' WHERE id=?").run(id);
+ await syncActivities(env,request,base);assert.deepEqual(writes,['POST','PATCH']);assert.equal([...remote.values()][0].summary,'fonUFAL: Evento atualizado');
+ d.sql.prepare("UPDATE agenda_activities SET status='cancelled' WHERE id=?").run(id);
+ await syncActivities(env,request,base);assert.deepEqual(writes,['POST','PATCH','DELETE']);assert.equal(remote.size,0);
+});

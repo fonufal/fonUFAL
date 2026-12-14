@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check tempo-production/worker.mjs && node --check tempo-production/assets/app.mjs && node --check tempo-production/assets/agenda-ui.mjs && node --check tempo-production/assets/calendar-ui.mjs && node --check tempo-production/calendar-v2.mjs
+      - run: find tempo-production -name '*.mjs' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
       - run: node --test tempo-production/agenda.test.mjs tempo-production/worker.test.mjs tempo-production/calendar-v2.test.mjs
       - uses: actions/setup-python@v5
         with:
