@@ -311,3 +311,18 @@
  .calendar-v2.week-screen #main{padding-bottom:calc(175px + env(safe-area-inset-bottom))}
  .calendar-v2.week-screen .toast{bottom:calc(137px + env(safe-area-inset-bottom))}
 }
+
+.calendar-v2 .loan-tabs{display:flex;gap:22px;flex-wrap:wrap;border-bottom:1px solid var(--rule);margin-bottom:12px}
+.calendar-v2 .loan-tabs button{padding:10px 0;min-height:44px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;font-weight:500;color:var(--muted)}
+.calendar-v2 .loan-tabs button[aria-pressed=true]{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.calendar-v2 .loan-layout.loan-single,.calendar-v2 .loan-layout.loan-single.is-admin{display:block;max-width:900px}
+.calendar-v2 .loan-single .loan-panel{border:0;margin:0;padding:12px 0}
+.calendar-v2 .loan-single #loan-form,.calendar-v2 .loan-single #loan-catalog-form{max-width:680px}
+.calendar-v2 .loan-single .loan-form button.primary{width:auto;justify-self:start;padding-inline:24px}
+.calendar-v2 .loan-decision{margin:12px 0 0;border-top:1px solid var(--rule)}
+.calendar-v2 .loan-decision .loan-action{border:0;margin:0;padding:4px 0 14px;max-width:680px}
+@media(max-width:850px){
+ .calendar-v2 .loan-single .loan-form button.primary{width:100%}
+ html:has(body.calendar-v2){scroll-padding-bottom:84px}
+ html:has(body.calendar-v2.week-screen){scroll-padding-bottom:148px}
+}

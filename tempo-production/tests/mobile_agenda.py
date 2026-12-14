@@ -202,6 +202,7 @@ def run(browser, width, height, admin, role=None):
         with page.expect_response(lambda r: r.url.endswith("/api/loans") and r.request.method=="POST"):
             form.locator("button[type=submit]").click()
         page.locator(".loan-record h3").filter(has_text="Tascam").wait_for()
+        page.locator("[data-loan-tab=request]").click()
         form=page.locator("#loan-form")
         form.locator("[name=kind][value=book]").check()
         form.locator("[name=title]").fill("Livro fictício de fonética")
@@ -215,9 +216,13 @@ def run(browser, width, height, admin, role=None):
         assert len(state.get("loans",[]))==2
         if admin:
             tab("loan-admin","Gestão de empréstimos")
+            page.locator("[data-loan-tab=catalog]").click()
             page.locator("#loan-catalog-form").wait_for()
+            page.screenshot(path=str(EVIDENCE/(prefix+"-loan-catalog.png")),full_page=True)
+            page.locator("[data-loan-tab=records]").click()
             fits("loan-admin")
             page.screenshot(path=str(EVIDENCE/(prefix+"-loan-admin.png")),full_page=True)
+            page.locator(".loan-decision summary").first.click()
             action=page.locator(".loan-action").first
             action.locator("[name=status]").select_option("approved")
             with page.expect_response(lambda r: "/api/loans/status" in r.url and r.request.method=="PUT"):
@@ -236,7 +241,7 @@ def run(browser, width, height, admin, role=None):
             tab("week","Minha semana")
             assert page.locator("#metric").bounding_box()["y"]<page.locator("#editgrid").bounding_box()["y"]
             if role=="ic":
-                assert page.locator("#metric small").inner_text().strip()=="/ 20 h"
+                assert page.locator("#metric small").inner_text().replace(" ","")=="/20h"
                 assert page.locator("#submit").is_enabled()
                 page.locator("#editgrid [data-slot=\"0-14\"]").press("Enter")
                 assert page.locator("#submit").is_disabled()

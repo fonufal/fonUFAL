@@ -3,7 +3,7 @@ import {showLoans} from "./loans-ui.mjs";
 import {showRoom,showAttendance,dashboard} from "./calendar-ui.mjs";
 import {loadAgenda,showAgenda} from "./agenda-ui.mjs";
 const $=id=>document.getElementById(id),days=["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"],modes={p:"Presencial",r:"Remota",f:"Flexível"},states={draft:"Rascunho",submitted:"Submetido",approved:"Homologado",revision:"Ajustes solicitados"};
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),count=s=>Object.keys(s||{}).length,hours=n=>(n/2).toLocaleString("pt-BR")+"h",time=t=>String(Math.floor(t/2)).padStart(2,"0")+":"+(t%2?"30":"00");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),count=s=>Object.keys(s||{}).length,hours=n=>(n/2).toLocaleString("pt-BR")+" h",time=t=>String(Math.floor(t/2)).padStart(2,"0")+":"+(t%2?"30":"00");
 let loanAccess={member:false,manage:false},calendarV2=false,overview=null,roomData=null,agendaEnabled=false,agendaData=null,mobileDay=new Date().getDay()===0?6:new Date().getDay()-1,weekView=false;
 const agendaTabs=["agenda","meetings","activities","archive","availability","group-admin"];
 let me,scopes=[],scope="",tab="",plan=null,slots={},history=[],team=[],brush="p",drag=null,all=false,dirty=false,busy=false,filter="active",seq=0,timer;
