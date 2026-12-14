@@ -27,3 +27,6 @@ Os eventos das terças são produzidos a partir de inscrições explicitamente a
 
 ## Reserva exclusiva (Calendário v2)
 Uma apresentação ativa por terça-feira, independentemente da duração. A confirmação grava a reserva imediatamente; a reunião continua visível. Cancelar libera a vaga, exceto quando a coordenação encerrou as inscrições. Reagendar é atômico: a nova data deve estar disponível, caso contrário a original permanece reservada. A migração 0009 preserva registros históricos e bloqueia a implantação se detectar reservas futuras concorrentes já existentes; resolver essas ocorrências com a coordenação sem excluir automaticamente registros. Os eventos do Google são atualizados pela fila de sincronização; a disponibilidade no Calendário é definida pelo D1, não pelo sucesso da integração externa.
+
+## Homologação Google v2
+O modo test, com cadastro fechado, usa exclusivamente calendário secundário de teste e não envia convites. A ativação live da v2 exige CALENDAR_SYNC_APPROVED=true. Siga HOMOLOGACAO-V2.md; as instruções anteriores sobre cópia modificada do módulo estão superadas.

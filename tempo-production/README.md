@@ -1,3 +1,7 @@
+# Aviso — Calendário v2
+
+Nesta branch, siga [o protocolo de homologação v2](HOMOLOGACAO-V2.md). As instruções históricas do TEMPO abaixo descrevem a versão anterior e não autorizam seu uso em produção nem intervenção institucional.
+
 # TEMPO — versão autenticada (v0.2, pré-produção)
  
 O piloto em public/tempo continua independente. Esta aplicação é servida pelo Worker em sua própria origem HTTPS, não pelo GitHub Pages. Não há dados pessoais, segredos ou credenciais no repositório. Não usar com bolsistas até concluir os testes de aceitação.
