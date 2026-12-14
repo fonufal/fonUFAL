@@ -1,7 +1,7 @@
 name: TEMPO agenda - isolated validation
 on:
   push:
-    branches: [tempo-agenda]
+    branches: [tempo-agenda, calendario-v2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,8 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check tempo-production/worker.mjs && node --check tempo-production/assets/app.mjs && node --check tempo-production/assets/agenda-ui.mjs
-      - run: node --test tempo-production/agenda.test.mjs tempo-production/worker.test.mjs
+      - run: node --check tempo-production/worker.mjs && node --check tempo-production/assets/app.mjs && node --check tempo-production/assets/agenda-ui.mjs && node --check tempo-production/assets/calendar-ui.mjs && node --check tempo-production/calendar-v2.mjs
+      - run: node --test tempo-production/agenda.test.mjs tempo-production/worker.test.mjs tempo-production/calendar-v2.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
