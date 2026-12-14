@@ -21,3 +21,7 @@ APP_ORIGIN = "REPLACE_WITH_HTTPS_WORKER_ORIGIN"
 # Nenhum cron ou vínculo de transporte é instalado nesta configuração.
 # O invocador interno só opera após habilitação explícita do modo e do banco.
 TEMPO_EMAIL_MODE = "off"
+
+# Enable only after migration and staging validation. Calendar remains off until approved.
+TEMPO_AGENDA_ENABLED = "false"
+TEMPO_CALENDAR_MODE = "off"
