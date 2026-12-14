@@ -297,3 +297,17 @@
 
 .calendar-v2 .mobile-menu:focus-within{outline:0}.calendar-v2 .week-layout .week-summary #dirty{grid-column:1/-1}.calendar-v2 .week-layout .week-summary .mobile-status{font-size:14px}.calendar-v2 .week-layout .week-editor .period-entry{border-color:var(--rule)}
 @media(max-width:850px){.calendar-v2 .week-layout .week[data-view=week]{min-width:570px}.calendar-v2 .week-layout .week[data-view=day]{min-width:0}.calendar-v2 .week-layout .stack #clear{grid-column:auto}.calendar-v2 .controls:not(.agenda-context) #account-action{margin-left:auto}.calendar-v2 .mobile-menu button{min-height:48px}}
+
+.calendar-v2 .account-short{display:none}
+.calendar-v2 .week-layout .week-clear{font-size:14px;color:var(--muted);margin-top:8px}
+@media(max-width:850px){
+ .calendar-v2 .top:has(.agenda-context){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px}
+ .calendar-v2 .controls.agenda-context{width:auto;justify-self:end;min-width:0}
+ .calendar-v2 .controls #account-action .account-name{display:none}
+ .calendar-v2 .controls #account-action .account-short{display:inline}
+ .calendar-v2 .week-layout .stack{position:fixed;bottom:calc(60px + env(safe-area-inset-bottom));left:0;right:0;z-index:19;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;padding:8px 12px;background:#fff;border-top:1px solid var(--rule);box-shadow:none}
+ .calendar-v2 .week-layout .stack:empty{display:none}
+ .calendar-v2 .week-layout .stack button{font-size:14px;min-height:48px;padding:8px}
+ .calendar-v2.week-screen #main{padding-bottom:calc(175px + env(safe-area-inset-bottom))}
+ .calendar-v2.week-screen .toast{bottom:calc(137px + env(safe-area-inset-bottom))}
+}

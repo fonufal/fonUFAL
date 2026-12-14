@@ -235,6 +235,13 @@ def run(browser, width, height, admin, role=None):
         if scoped_role and not admin:
             tab("week","Minha semana")
             assert page.locator("#metric").bounding_box()["y"]<page.locator("#editgrid").bounding_box()["y"]
+            if role=="ic":
+                assert page.locator("#metric small").inner_text().strip()=="/ 20 h"
+                assert page.locator("#submit").is_enabled()
+                page.locator("#editgrid [data-slot=\"0-14\"]").press("Enter")
+                assert page.locator("#submit").is_disabled()
+                page.locator("#editgrid [data-slot=\"0-14\"]").press("Enter")
+                assert page.locator("#submit").is_enabled()
             page.screenshot(path=str(EVIDENCE/(prefix+"-week.png")),full_page=True)
         tab("report","Relatório semestral")
         page.locator("#report-csv").wait_for()
@@ -339,6 +346,7 @@ def run(browser, width, height, admin, role=None):
         assert cell.get_attribute("aria-pressed")!=after
         save=page.locator("#save")
         assert save.bounding_box()["y"]+save.bounding_box()["height"]<=height
+        if v2: assert save.bounding_box()["y"]+save.bounding_box()["height"]<=page.locator("#nav").bounding_box()["y"]+1
         save.click()
         page.wait_for_function("document.getElementById('save') && !document.getElementById('save').disabled")
         assert any(x[0]=="plan" for x in state["posts"])
@@ -397,7 +405,7 @@ with sync_playwright() as p:
                 run(browser,width,height,admin)
             for role in ("ic","postgraduate","researcher","collaborator","admin"):
                 run(browser,width,height,role=="admin",role)
-        for role in ("researcher","admin"):
+        for role in ("ic","researcher","admin"):
             run(browser,1280,900,role=="admin",role)
         browser.close()
 server.shutdown()
