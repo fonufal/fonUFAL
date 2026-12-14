@@ -33,3 +33,7 @@ CALENDAR_V2_ENABLED = "false"
 CALENDAR_SYNC_APPROVED = "false"
 # In a separate staging Worker only: TEMPO_CALENDAR_MODE = "test"
 # and TEMPO_TEST_CALENDAR_ID = "<private secondary calendar>@group.calendar.google.com".
+
+# Enable only in isolated staging after migration 0014 and approval of terms/catalog.
+CALENDAR_LOANS_ENABLED = "false"
+CALENDAR_LOANS_ADMIN_EMAIL = ""
