@@ -6,6 +6,9 @@ from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright
 import json
 
+EVIDENCE = Path("tempo-mobile-evidence")
+EVIDENCE.mkdir(exist_ok=True)
+
 ROOT = Path(__file__).resolve().parents[1] / "assets"
 server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(ROOT)))
 Thread(target=server.serve_forever, daemon=True).start()
@@ -62,6 +65,17 @@ def run(browser, width, height, admin):
         page.locator("h1").filter(has_text=heading).wait_for()
         fits(name)
     fits("agenda")
+    assert page.locator(".month-grid [data-date]").count()>=28
+    page.locator("#month-next").click()
+    fits("month-next")
+    page.locator("#month-prev").click()
+    page.locator("#month-today").click()
+    page.locator(".month-grid [data-date]").first.click()
+    assert page.locator(".month-grid [aria-pressed=true]").count()==1
+    page.locator("#clear-day").click()
+    assert page.locator(".month-grid [aria-pressed=true]").count()==0
+    prefix=f"{browser.browser_type.name}-{width}-{'admin' if admin else 'member'}"
+    page.screenshot(path=str(EVIDENCE/(prefix+"-agenda.png")),full_page=True)
     page.locator("[data-choose]").first.click()
     page.locator("#talk-form").wait_for()
     page.locator('#talk-form input[name="title"]').fill("Título fictício")
@@ -71,6 +85,7 @@ def run(browser, width, height, admin):
     page.wait_for_function("document.body.textContent.includes('Título fictício')")
     assert any(x[0]=="agenda/presentation" and x[1]["public"] for x in state["posts"])
     fits("presentation")
+    page.screenshot(path=str(EVIDENCE/(prefix+"-presentation.png")),full_page=True)
     tab("activities","Atividades")
     tab("archive","Acervo")
     tab("availability","Disponibilidade")
@@ -81,9 +96,15 @@ def run(browser, width, height, admin):
         assert visible.count()==30,visible.count()
         cell=visible.first
         assert cell.bounding_box()["height"]>=44
+        assert page.locator("#metric").bounding_box()["y"]<page.locator("#editgrid").bounding_box()["y"]
+        page.screenshot(path=str(EVIDENCE/(prefix+"-week.png")),full_page=False)
         before=cell.get_attribute("aria-pressed")
         cell.tap()
         assert cell.get_attribute("aria-pressed")!=before
+        after=cell.get_attribute("aria-pressed")
+        cell.focus()
+        cell.press("Enter")
+        assert cell.get_attribute("aria-pressed")!=after
         save=page.locator("#save")
         assert save.bounding_box()["y"]+save.bounding_box()["height"]<=height
         save.click()
@@ -99,6 +120,8 @@ def run(browser, width, height, admin):
         assert name.is_visible()
         assert page.locator('[data-review][data-action="approve"]').is_visible()
         assert page.locator(".list tr").last.evaluate("e=>e.getBoundingClientRect().width")<=width
+        assert page.locator("[data-review][data-action=approve]").evaluate("e=>e.closest('tr').textContent.includes('Nome de bolsista fictício')")
+        page.screenshot(path=str(EVIDENCE/(prefix+"-team.png")),full_page=True)
         tab("group-admin","Acessos")
         tab("admin","Administração")
     tab("profile","Meu perfil")

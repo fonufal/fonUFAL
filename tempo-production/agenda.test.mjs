@@ -63,3 +63,33 @@ test('Reservas sem colisão; orientações só em horários oferecidos e pauta p
  const own=await call('group','GET',u);assert.ok(own.activities.some(x=>x.description==='Texto privado'));
 });
 test('Sincronização desligada não chama Google',async()=>{await syncAgenda({TEMPO_AGENDA_ENABLED:'true',TEMPO_CALENDAR_MODE:'off'});});
+
+test('Google simulado: cria uma vez, reconcilia revisão, atualiza e cancela',async()=>{
+ const d=db(),env={DB:d,TEMPO_AGENDA_ENABLED:'true',TEMPO_CALENDAR_MODE:'live',TEMPO_CALENDAR_REFRESH_TOKEN:'dummy',TEMPO_CALENDAR_CLIENT_ID:'dummy',TEMPO_CALENDAR_CLIENT_SECRET:'dummy',TEMPO_MEET_URL:'https://meet.google.com/abc-defg-hij'};
+ const call=(path,method,user,b)=>agendaRoute(req(path,method,b),env,user,body,json);
+ const {id}=await call('agenda/meetings','POST',admin,{day:'2030-02-05',start:'14:00',end:'15:00',capacity:45});
+ await call('agenda/presentation','PUT',u,{...t,id});
+ let item=null,creates=0,patches=0,deletes=0;
+ const old=globalThis.fetch;
+ globalThis.fetch=async (url,opts={})=>{
+  const x=new URL(url),m=opts.method||'GET',payload=opts.body?((x.hostname==='oauth2.googleapis.com')?null:JSON.parse(opts.body)):null;
+  const response=(v,status=200)=>new Response(v===null?null:JSON.stringify(v),{status,headers:{'Content-Type':'application/json'}});
+  if(x.hostname==='oauth2.googleapis.com')return response({access_token:'dummy'});
+  assert.equal(x.hostname,'www.googleapis.com');
+  if(m==='GET'&&x.pathname.endsWith('/events'))return response({items:[]});
+  if(m==='GET')return item?response(item):response({},404);
+  if(m==='POST'){creates++;item={...payload,etag:'1',status:'confirmed'};return response(item);}
+  if(m==='PATCH'){patches++;item={...item,...payload,etag:'2'};return response(item);}
+  if(m==='DELETE'){deletes++;item=null;return response(null,204);}
+  throw Error('unexpected request');
+ };
+ try{
+  await syncAgenda(env);assert.equal(creates,1);assert.equal(item.summary,'fonUFAL: Teste');
+  d.sql.prepare("UPDATE agenda_meetings SET synced_revision=0,sync_state='pending' WHERE id=?").run(id);
+  await syncAgenda(env);assert.equal(creates,1);assert.equal(patches,0);
+  await call('agenda/presentation','PUT',u,{...t,id,title:'Nova pauta'});
+  await syncAgenda(env);assert.equal(patches,1);assert.equal(item.summary,'fonUFAL: Nova pauta');
+  await call('agenda/state','PUT',admin,{id,state:'cancelled'});
+  await syncAgenda(env);assert.equal(deletes,1);assert.equal(item,null);
+ }finally{globalThis.fetch=old;}
+});
