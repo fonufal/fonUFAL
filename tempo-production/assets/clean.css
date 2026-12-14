@@ -340,7 +340,7 @@
  .calendar-v2 .loan-form :is(input,textarea,select),.calendar-v2 .loan-action :is(input,textarea,select){scroll-margin-block:16px 104px}
  /* Preserve the bottom navigation normally, but remove it from the visible
     editing area while a text or native date control has focus. */
- .calendar-v2:has(.loan-layout :is(textarea,input:not([type=checkbox]):not([type=radio])):focus) .calendar-primary,
- .calendar-v2:has(.loan-layout :is(textarea,input:not([type=checkbox]):not([type=radio])):focus) .mobile-menu{visibility:hidden;pointer-events:none}
- html:has(body.calendar-v2 .loan-layout :is(textarea,input:not([type=checkbox]):not([type=radio])):focus){scroll-padding-bottom:24px}
+ .calendar-v2.loan-editing .calendar-primary,
+ .calendar-v2.loan-editing .mobile-menu{visibility:hidden;pointer-events:none}
+ html:has(body.calendar-v2.loan-editing){scroll-padding-bottom:24px}
 }
