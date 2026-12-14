@@ -56,7 +56,7 @@ export function googleEvent(m,talks,meet){
  return {summary:'fonUFAL: '+(talks.length===1?talks[0].title:'Reunião do grupo'),description,
  start:{dateTime:m.starts_at,timeZone:zone},end:{dateTime:m.ends_at,timeZone:zone},
  attendees:[{email:guest}],location:meet,visibility:'public',guestsCanModify:false,guestsCanInviteOthers:false,guestsCanSeeOtherGuests:false,
- extendedProperties:{private:{tempoMeeting:m.id}}};
+ extendedProperties:{private:{tempoMeeting:m.id,tempoRevision:String(m.revision)}}};
 }
 const googleId=id=>'tempo'+id.replace(/-/g,'').toLowerCase();
 async function token(env){
@@ -87,6 +87,8 @@ export async function syncAgenda(env){
    const payload=googleEvent(m,talks,env.TEMPO_MEET_URL);
    if(old){
     if(old.status==='cancelled'){state='conflict';continue;}
+    if(old.extendedProperties?.private?.tempoRevision===String(m.revision)){synced=true;continue;}
+    if((old.attendees||[]).some(a=>a.email===guest))delete payload.attendees;
     const check=await request(url+'?sendUpdates=all','PATCH',payload,old.etag);if(!check.ok)throw Error('calendar_patch');
    }else{
     // Do not overwrite or duplicate pre-existing calendar bookings.
