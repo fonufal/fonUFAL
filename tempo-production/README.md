@@ -24,3 +24,9 @@ O piloto em public/tempo continua independente. Esta aplicação é servida pelo
 
 ## Regras
 A coordenação tem acesso global aos projetos; o bolsista somente aos próprios vínculos/grades. Cada célula representa 30 min, com validação no servidor. Rascunhos podem ter menos de 20h; submissão não. Alterações de grade preservam a versão homologada vigente. A API utiliza versão otimista para impedir sobrescrita concorrente. O banco registra histórico por gatilhos SQL. O painel exibe as pendências, mas notificações automáticas por e-mail ainda não estão ligadas. Histórico exibido limitado aos 200 registros individuais ou 500 administrativos mais recentes por semestre; banco preserva os demais. Política de retenção, autenticação integrada e testes reais ainda pendentes.
+
+## Homologação fechada
+- Mantenha `TEMPO_ENROLLMENT_OPEN = "false"` até decisão explícita da coordenação. Sem a opção exatamente `"true"`, somente contas de coordenação e contas de teste nominadas podem entrar. Cada conta de teste continua precisando de vínculo no D1. Remover um e-mail da lista desativa seu acesso mesmo que ainda tenha sessão.
+- Use `TEMPO_TEST_EMAILS` como secret contendo somente dois e-mails de teste controlados, sem bolsistas reais. Pode ficar ausente enquanto a coordenação ainda não tiver confirmado as contas.
+- A origem HTTPS declarada em `APP_ORIGIN` é a única aceita. As prévias e os logs de observabilidade ficam desativados por padrão. Não escreva e-mails institucionais de teste, tokens, segredos, exportações ou dados pessoais neste repositório.
+- Os testes de unidade e o ensaio SQLite não substituem as verificações de Google OAuth, D1, notificações e restauração em produção.

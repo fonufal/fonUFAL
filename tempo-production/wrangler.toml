@@ -1,6 +1,10 @@
 name = "tempo-fonufal"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
+compatibility_flags = ["fetch_redirect_error"]
+preview_urls = false
+[observability]
+enabled = false
 [assets]
 directory = "./assets"
 binding = "ASSETS"
@@ -11,4 +15,6 @@ database_name = "tempo-fonufal"
 database_id = "REPLACE_WITH_PROVISIONED_D1_ID"
 migrations_dir = "migrations"
 [vars]
+# Requer aprovação explícita para aceitar cadastros fora da homologação.
+TEMPO_ENROLLMENT_OPEN = "false"
 APP_ORIGIN = "REPLACE_WITH_HTTPS_WORKER_ORIGIN"
