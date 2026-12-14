@@ -36,6 +36,10 @@ def run(browser, width, height, admin, role=None):
     page=ctx.new_page()
     errors=[]
     page.on("pageerror", lambda e: errors.append(str(e)))
+    free_day=(datetime.fromisoformat(day)+timedelta(days=7)).date().isoformat()
+    free2_day=(datetime.fromisoformat(day)+timedelta(days=14)).date().isoformat()
+    free_meeting={**meeting,"id":"free","day":free_day,"starts_at":free_day+"T17:00:00.000Z","ends_at":free_day+"T19:00:00.000Z"}
+    free2_meeting={**meeting,"id":"free2","day":free2_day,"starts_at":free2_day+"T17:00:00.000Z","ends_at":free2_day+"T19:00:00.000Z"}
     state={"talks":[dict(talk)],"plan":dict(plan),"posts":[],"attendance":[],"weekly":{},"overrides":{}}
     def api(route):
         path=route.request.url.split("/api/")[1].split("?")[0]
@@ -44,7 +48,17 @@ def run(browser, width, height, admin, role=None):
             b=route.request.post_data_json or {}
             state["posts"].append((path,b))
             if path=="agenda/presentation":
-                state["talks"].append({"meeting_id":"m","title":b["title"],"abstract":b["abstract"],"presenter":"Pessoa Teste","kind":b["kind"],"duration":b["duration"],"material":b["material"],"mine":1})
+                if b.get("remove"):
+                    for t in state["talks"]:
+                        if t["meeting_id"]==b["id"] and t["mine"]: t["outcome"]="cancelled"
+                else:
+                    state["talks"].append({"meeting_id":b["id"],"title":b["title"],"abstract":b["abstract"],"presenter":"Pessoa Teste","kind":b["kind"],"duration":b["duration"],"material":b["material"],"mine":1,"outcome":"scheduled","visibility":b.get("visibility","public")})
+            if path=="agenda/move":
+                for t in state["talks"]:
+                    if t["meeting_id"]==b["from"] and t["mine"] and t.get("outcome")=="scheduled":
+                        t["outcome"]="postponed"
+                        state["talks"].append({**t,"meeting_id":b["to"],"outcome":"scheduled"})
+                        break
             if path=="plan":
                 state["plan"]={**state["plan"],"slots":b["slots"],"status":b["status"],"version":2}
             if path=="calendar/room-weekly": state["weekly"]=b["slots"]
@@ -54,7 +68,7 @@ def run(browser, width, height, admin, role=None):
         else:
             value={
                 "me":{"user":{"name":"Pessoa Teste","email":"test@example.org","admin":admin},"scopes":[test_scope] if (not v2 or scoped_role or admin) else [],"agenda":True,"calendarV2":v2},
-                "agenda":{"meetings":[past,meeting],"talks":state["talks"],"meet":"https://meet.google.com/abc-defg-hij"},
+                "agenda":{"meetings":[past,meeting,free_meeting,free2_meeting] if v2 else [past,meeting],"talks":state["talks"],"meet":"https://meet.google.com/abc-defg-hij"},
                 "group":{"activities":[],"resources":[{"id":"e","name":"Equipamento fictício","kind":"equipment"},{"id":"o","name":"Orientador fictício","kind":"orientation"}],"availability":[],"minutes":[],"members":[]},
                 "group/availability-map":{"total":5,"slots":{"0-14":4}},
                 "plan":{"plan":state["plan"],"history":[]},
@@ -110,17 +124,34 @@ def run(browser, width, height, admin, role=None):
         print(f"PASS {browser.browser_type.name} {width}x{height} {role} desktop",flush=True)
         ctx.close()
         return
-    page.locator("[data-choose]").first.click()
+    if v2:
+        assert page.locator('[data-choose="m"]').count()==0
+        assert page.get_by_text("Data reservada",exact=False).count()>=1
+        page.locator('[data-choose="free"]').click()
+    else: page.locator("[data-choose]").first.click()
     page.locator("#talk-form").wait_for()
     page.locator('#talk-form input[name="title"]').fill("Título fictício")
     page.locator('#talk-form textarea[name="abstract"]').fill("Conteúdo fictício")
+    if v2: page.locator('#talk-form select[name="visibility"]').select_option("public")
     page.locator('#talk-form input[name="public"]').check()
     page.locator('#talk-form button.primary').click()
     page.wait_for_function("document.body.textContent.includes('Título fictício')")
     assert any(x[0]=="agenda/presentation" and x[1]["public"] for x in state["posts"])
     fits("presentation")
     page.screenshot(path=str(EVIDENCE/(prefix+"-presentation.png")),full_page=True)
-    tab("activities","Atividades")
+    if v2:
+        page.locator("#move-to").select_option("free2")
+        assert page.locator('#move-to option[value="m"]').count()==0
+        page.once("dialog",lambda d:d.accept())
+        page.locator("#move-talk").click()
+        page.wait_for_function("document.querySelector('[data-choose=free]')?.textContent.includes('Agendar')")
+        assert any(p=="agenda/move" and b["to"]=="free2" for p,b in state["posts"])
+        page.once("dialog",lambda d:d.accept())
+        page.locator("#remove-talk").click()
+        page.wait_for_function("document.querySelector('[data-choose=free2]')?.textContent.includes('Agendar')")
+        assert any(p=="agenda/presentation" and b.get("remove") for p,b in state["posts"])
+        fits("booking-release")
+    tab("activities","Pesquisa" if v2 else "Atividades")
     tab("archive","Acervo")
     tab("availability","Disponibilidade")
     if v2:

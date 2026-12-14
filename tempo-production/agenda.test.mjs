@@ -23,9 +23,9 @@ test('Intervalos de reservas',()=>{
  assert.throws(()=>interval('2030-02-30T14:00','2030-03-01T15:00',now),{status:400});
  assert.throws(()=>interval('2030-02-05T15:00','2030-02-05T14:00',now),{status:400});
 });
-function db(){
+function db(modern=false){
  const sql=new DatabaseSync(':memory:');
- for(const name of ['0001_initial.sql','0004_agenda.sql','0005_group.sql'])sql.exec(readFileSync(new URL('./migrations/'+name,import.meta.url),'utf8'));
+ for(const name of ['0001_initial.sql','0004_agenda.sql','0005_group.sql',...(modern?['0006_profiles_room.sql','0007_meetings.sql','0008_resources.sql','0009_single_presentation.sql']:[])])sql.exec(readFileSync(new URL('./migrations/'+name,import.meta.url),'utf8'));
  const wrap=(q,args=[])=>({bind:(...a)=>wrap(q,a),first:async()=>sql.prepare(q).get(...args)||null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args)});
  sql.exec("INSERT INTO accounts(email,name) VALUES ('a@example.org','Pessoa A'),('b@example.org','Pessoa B'),('c@example.org','Coordenação')");
  return {sql,prepare:q=>wrap(q),batch:async a=>{for(const x of a)await x.run()}};
@@ -92,4 +92,36 @@ test('Google simulado: cria uma vez, reconcilia revisão, atualiza e cancela',as
   await call('agenda/state','PUT',admin,{id,state:'cancelled'});
   await syncAgenda(env);assert.equal(deletes,1);assert.equal(item,null);
  }finally{globalThis.fetch=old;}
+});
+
+test('Calendário v2: uma única apresentação ativa por terça, inclusive em disputa simultânea',async()=>{
+ const d=db(true),env={DB:d,TEMPO_AGENDA_ENABLED:'true',CALENDAR_V2_ENABLED:'true'},call=(path,method,user,b)=>agendaRoute(req(path,method,b),env,user,body,json);
+ const create=async day=>(await call('agenda/meetings','POST',admin,{day,start:'14:00',end:'16:00',capacity:120})).id;
+ const a=await create('2030-02-05'),b=await create('2030-02-12'),c=await create('2030-02-19');
+ const result=await Promise.allSettled([call('agenda/presentation','PUT',u,{...t,id:a,duration:15}),call('agenda/presentation','PUT',v,{...t,id:a,duration:15,visibility:'internal',public:false})]);
+ assert.equal(result.filter(x=>x.status==='fulfilled').length,1);
+ const failure=result.find(x=>x.status==='rejected');assert.equal(failure.reason.status,409);
+ const winner=result[0].status==='fulfilled'?u:v,loser=winner===u?v:u;
+ const own={...t,id:a,visibility:'internal',public:false,duration:15};
+ let listing=await call('agenda','GET',winner);assert.equal(listing.meetings.find(m=>m.id===a).booking,'booked');assert.equal(listing.talks.filter(t=>t.meeting_id===a&&t.outcome==='scheduled').length,1);
+ await call('agenda/presentation','PUT',winner,{...own,title:'Editada'});
+ await assert.rejects(call('agenda/presentation','PUT',loser,{id:a,remove:true}),{status:404});
+ await call('agenda/presentation','PUT',loser,{...t,id:b});
+ await assert.rejects(call('agenda/move','PUT',winner,{from:a,to:b}),{status:409});
+ assert.equal(d.sql.prepare("SELECT outcome FROM agenda_presentations WHERE meeting_id=? AND email=?").get(a,winner.email).outcome,'scheduled');
+ await call('agenda/move','PUT',winner,{from:a,to:c});
+ assert.equal(d.sql.prepare("SELECT outcome FROM agenda_presentations WHERE meeting_id=? AND email=?").get(a,winner.email).outcome,'postponed');
+ listing=await call('agenda','GET',winner);assert.equal(listing.meetings.find(m=>m.id===a).booking,'available');assert.equal(listing.meetings.find(m=>m.id===c).booking,'booked');
+ await call('agenda/move','PUT',winner,{from:c,to:a});
+ await call('agenda/presentation','PUT',winner,{id:a,remove:true});
+ assert.equal(d.sql.prepare("SELECT outcome FROM agenda_presentations WHERE meeting_id=? AND email=?").get(a,winner.email).outcome,'cancelled');
+ await call('agenda/presentation','PUT',loser,{...t,id:a,duration:15});
+ await assert.rejects(call('agenda/presentation','PUT',winner,own),{status:409});
+ assert.throws(()=>d.sql.prepare("UPDATE agenda_presentations SET outcome='scheduled' WHERE meeting_id=? AND email=?").run(a,winner.email),/agenda_booked/);
+ await call('agenda/state','PUT',admin,{id:a,state:'closed'});
+ await call('agenda/presentation','PUT',loser,{id:a,remove:true});
+ await assert.rejects(call('agenda/presentation','PUT',winner,own),{status:409});
+ await call('agenda/state','PUT',admin,{id:a,state:'open'});
+ await call('agenda/presentation','PUT',winner,own);
+ assert.equal(d.sql.prepare("SELECT COUNT(*) n FROM agenda_presentations WHERE meeting_id=? AND outcome='scheduled'").get(a).n,1);
 });
