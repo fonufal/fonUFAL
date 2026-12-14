@@ -41,7 +41,7 @@ export async function agendaRoute(r,env,u,body,json){
    const own=await rows(db.prepare("SELECT meeting_id,response FROM agenda_rsvp WHERE email=?").bind(u.email));
    const totals=manage?await rows(db.prepare("SELECT meeting_id,response,COUNT(*) n FROM agenda_rsvp GROUP BY meeting_id,response")):[];
    const external=year?[]:await rows(db.prepare("SELECT google_id,title,description,starts_at,ends_at,url FROM calendar_external_events WHERE ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY starts_at LIMIT 250"));
-   return json({meetings,talks,years:years.map(x=>x.year),rsvp:own,rsvpTotals:totals,external,manage,meet:env.TEMPO_MEET_URL&&/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(env.TEMPO_MEET_URL)?env.TEMPO_MEET_URL:null});
+   return json({meetings:meetings.map(m=>({...m,booking:talks.some(t=>t.meeting_id===m.id&&t.outcome==='scheduled')?'booked':m.state==='open'?'available':m.state})),talks,years:years.map(x=>x.year),rsvp:own,rsvpTotals:totals,external,manage,meet:env.TEMPO_MEET_URL&&/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(env.TEMPO_MEET_URL)?env.TEMPO_MEET_URL:null});
   }
   const meetings=await rows(db.prepare("SELECT id,day,starts_at,ends_at,capacity,state,revision,synced_revision,sync_state FROM agenda_meetings WHERE day>=date('now','-365 days') ORDER BY day LIMIT 400"));
   const talks=await rows(db.prepare("SELECT p.meeting_id,p.presenter,p.title,p.abstract,p.kind,p.duration,p.material,CASE WHEN p.email=? THEN 1 ELSE 0 END AS mine FROM agenda_presentations p JOIN agenda_meetings m ON m.id=p.meeting_id WHERE m.day>=date('now','-365 days') ORDER BY p.updated_at,p.title").bind(u.email));
@@ -72,7 +72,7 @@ export async function agendaRoute(r,env,u,body,json){
  if(modern&&p==='/api/agenda/move'&&m==='PUT'){
   const b=await body(r),from=field(b.from,80,1),to=field(b.to,80,1);if(from===to)err(400,'Selecione outra data.');
   const x=await byId(db,from);if(!x||x.state==='cancelled'||Date.parse(x.starts_at)<=Date.now())err(409,'Data indisponível.');
-  try{await db.prepare("INSERT INTO agenda_moves(id,email,old_meeting,new_meeting) VALUES(?,?,?,?)").bind(crypto.randomUUID(),u.email,from,to).run()}catch(e){err(409,'Não foi possível reagendar; verifique a capacidade e sua inscrição.')}await log(db,u,'presentation_move',from+':'+to);return json({ok:true});
+  try{await db.prepare("INSERT INTO agenda_moves(id,email,old_meeting,new_meeting) VALUES(?,?,?,?)").bind(crypto.randomUUID(),u.email,from,to).run()}catch(e){if(String(e.message).includes('agenda_booked'))err(409,'Esta data já foi reservada. Sua apresentação permanece na data original.');if(String(e.message).includes('agenda_unavailable'))err(409,'Não foi possível reagendar. Sua apresentação permanece na data original.');throw e;}await log(db,u,'presentation_move',from+':'+to);return json({ok:true});
  }
  if(modern&&p==='/api/agenda/retry'&&m==='PUT'){
   if(!manage)err(403,'Acesso restrito à coordenação.');const b=await body(r);await db.prepare("UPDATE agenda_meetings SET sync_state='pending',revision=revision+1,last_sync_error='' WHERE id=? AND sync_lease<?").bind(b.id,Date.now()).run();await log(db,u,'calendar_retry',b.id);return json({ok:true});
@@ -85,11 +85,13 @@ export async function agendaRoute(r,env,u,body,json){
  }
  if(p==='/api/agenda/presentation'&&m==='PUT'){
   const b=await body(r),id=field(b.id,80,1),meeting=await byId(db,id);
-  if(!meeting||meeting.state!=='open'||Date.parse(meeting.starts_at)<=Date.now())err(409,'Reunião indisponível.');
+  if(!meeting||meeting.state==='cancelled'||Date.parse(meeting.starts_at)<=Date.now())err(409,'Reunião indisponível.');
+  if(modern&&b.remove===true){const x=await db.prepare("UPDATE agenda_presentations SET outcome='cancelled',updated_at=CURRENT_TIMESTAMP WHERE meeting_id=? AND email=? AND outcome='scheduled' AND EXISTS(SELECT 1 FROM agenda_meetings WHERE id=? AND state<>'cancelled' AND starts_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')) RETURNING email").bind(id,u.email,id).first();if(!x)err(404,'Apresentação não encontrada.');await log(db,u,'presentation_cancel',id);return json({ok:true});}
+  if(meeting.state!=='open')err(409,'Inscrições encerradas.');
   if(b.remove===true){await db.prepare("DELETE FROM agenda_presentations WHERE meeting_id=? AND email=? AND EXISTS(SELECT 1 FROM agenda_meetings WHERE id=? AND state='open' AND starts_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))").bind(id,u.email,id).run();return json({ok:true});}
   const t=presentationInput(b,modern),name=field(u.name,160,2);
   try{if(modern){await db.prepare("INSERT INTO agenda_presentations(meeting_id,email,presenter,title,abstract,kind,duration,material,visibility,coauthors,reference,affiliation,public_material,consent_at,consent_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,CASE WHEN ?='public' THEN CURRENT_TIMESTAMP ELSE NULL END,CASE WHEN ?='public' THEN 'publication-v1' ELSE NULL END) ON CONFLICT(meeting_id,email) DO UPDATE SET presenter=excluded.presenter,title=excluded.title,abstract=excluded.abstract,kind=excluded.kind,duration=excluded.duration,material=excluded.material,visibility=excluded.visibility,coauthors=excluded.coauthors,reference=excluded.reference,affiliation=excluded.affiliation,public_material=excluded.public_material,consent_at=excluded.consent_at,consent_version=excluded.consent_version,outcome='scheduled',updated_at=CURRENT_TIMESTAMP").bind(id,u.email,name,t.title,t.abstract,t.kind,t.duration,t.material,t.visibility,t.coauthors,t.reference,t.affiliation,t.public_material,t.visibility,t.visibility).run();await log(db,u,'presentation_save',id)}else await db.prepare("INSERT INTO agenda_presentations(meeting_id,email,presenter,title,abstract,kind,duration,material) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(meeting_id,email) DO UPDATE SET presenter=excluded.presenter,title=excluded.title,abstract=excluded.abstract,kind=excluded.kind,duration=excluded.duration,material=excluded.material,updated_at=CURRENT_TIMESTAMP").bind(id,u.email,name,t.title,t.abstract,t.kind,t.duration,t.material).run();}
-  catch(e){if(String(e.message).includes('agenda_unavailable'))err(409,'A data não está mais disponível ou não há tempo suficiente.');throw e;}
+  catch(e){if(String(e.message).includes('agenda_booked'))err(409,'Esta data já foi reservada por outro integrante. Selecione outra terça-feira.');if(String(e.message).includes('agenda_unavailable'))err(409,'A data não está mais disponível ou não há tempo suficiente.');throw e;}
   return json({ok:true});
  }
  err(404,'Recurso não encontrado.');
