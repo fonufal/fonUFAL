@@ -182,6 +182,12 @@ def run(browser, width, height, admin, role=None):
         page.locator("#full-calendar > summary").click()
     prefix=f"{browser.browser_type.name}-{width}-{role or ('admin' if admin else 'member')}"
     page.screenshot(path=str(EVIDENCE/(prefix+"-agenda.png")),full_page=True)
+    if v2:
+        page.locator(".dash-feature button").click()
+        page.locator("h1").filter(has_text="Reuniões").wait_for()
+        page.locator("[data-meeting-card=m]").wait_for()
+        assert page.locator("[data-meeting-card=m] .talk-summary").get_attribute("open") is not None
+        tab("agenda","Agenda")
     if v2 and width in (390,1280):
         tab("loans","Empréstimos")
         page.locator("#loan-form").wait_for()
@@ -226,6 +232,10 @@ def run(browser, width, height, admin, role=None):
         fits("room-week-desktop")
         page.screenshot(path=str(EVIDENCE/(prefix+"-matrix.png")),full_page=True)
         if admin: tab("team","Gestão" if v2 else "Equipe");page.screenshot(path=str(EVIDENCE/(prefix+"-team.png")),full_page=True)
+        if scoped_role and not admin:
+            tab("week","Minha semana")
+            assert page.locator("#metric").bounding_box()["y"]<page.locator("#editgrid").bounding_box()["y"]
+            page.screenshot(path=str(EVIDENCE/(prefix+"-week.png")),full_page=True)
         tab("report","Relatório semestral")
         page.locator("#report-csv").wait_for()
         fits("report-desktop")
@@ -234,6 +244,7 @@ def run(browser, width, height, admin, role=None):
         ctx.close()
         return
     if v2:
+        tab("meetings","Reuniões")
         assert page.locator('[data-choose="m"]').count()==0
         assert page.get_by_text("Data reservada",exact=False).count()>=1
         page.locator('[data-choose="free"]').click()

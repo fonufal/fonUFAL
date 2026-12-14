@@ -294,3 +294,6 @@
  .calendar-v2 .toast,.calendar-v2.week-screen .toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 }
 @media(max-width:360px){.calendar-v2 .brand img{width:85px}.calendar-v2 .brand span{font-size:17px}.calendar-v2 .calendar-primary button{font-size:12px}}
+
+.calendar-v2 .mobile-menu:focus-within{outline:0}.calendar-v2 .week-layout .week-summary #dirty{grid-column:1/-1}.calendar-v2 .week-layout .week-summary .mobile-status{font-size:14px}.calendar-v2 .week-layout .week-editor .period-entry{border-color:var(--rule)}
+@media(max-width:850px){.calendar-v2 .week-layout .week[data-view=week]{min-width:570px}.calendar-v2 .week-layout .week[data-view=day]{min-width:0}.calendar-v2 .week-layout .stack #clear{grid-column:auto}.calendar-v2 .controls:not(.agenda-context) #account-action{margin-left:auto}.calendar-v2 .mobile-menu button{min-height:48px}}
