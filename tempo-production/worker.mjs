@@ -1,3 +1,4 @@
+import { groupRoute } from "./group.mjs";
 import { agendaRoute, syncAgenda } from "./agenda.mjs";
 import { runScheduledNotifications } from "./institutional-notifications.mjs";
 const MIN=40;
@@ -20,7 +21,7 @@ export function validateSlots(s,submit=false){if(!s||typeof s!=="object"||Array.
 export function canReview(status,action,slots){return status==="submitted"&&action==="approve"&&Object.keys(JSON.parse(slots)).length>=MIN||status==="submitted"&&action==="return"}
 const row=p=>p?{...p,slots:JSON.parse(p.slots),active_slots:p.active_slots?JSON.parse(p.active_slots):null}:null;
 async function permitted(db,email,scope){return !!await db.prepare("SELECT 1 FROM memberships WHERE scope_id=? AND email=?").bind(scope,email).first()}
-async function allowed(db,email,env){return enrollmentAllows(email,env)&&(admin(email,env)||!!await db.prepare("SELECT 1 FROM memberships WHERE email=? LIMIT 1").bind(email).first())}
+async function allowed(db,email,env){return enrollmentAllows(email,env)&&(admin(email,env)||(!!await db.prepare("SELECT 1 FROM memberships WHERE email=? LIMIT 1").bind(email).first()||(env.TEMPO_AGENDA_ENABLED==="true"&&!!await db.prepare("SELECT 1 FROM agenda_members WHERE email=?").bind(email).first())))}
 async function identity(r,env){let token=cookies(r)["__Host-tempo"];if(!token||!/^[a-f0-9]{64}$/.test(token))fail(401,"Entre com sua conta Google.");let u=await env.DB.prepare("SELECT a.email,a.name FROM sessions s JOIN accounts a ON a.email=s.email WHERE s.hash=? AND s.expires>?").bind(await hash(token),Date.now()).first();if(!u||!await allowed(env.DB,u.email,env))fail(401,"Sessão inválida ou acesso revogado.");return {...u,admin:admin(u.email,env)}}
 async function body(r){if(!r.headers.get("Content-Type")?.startsWith("application/json"))fail(415,"Formato inválido.");const t=await r.text();if(t.length>24000)fail(413,"Solicitação muito grande.");try{return JSON.parse(t)}catch{fail(400,"JSON inválido.")}}
 function requireAdmin(u){if(!u.admin)fail(403,"Acesso restrito à coordenação.")}
@@ -36,6 +37,7 @@ if(!p.startsWith("/api/")){if(method!=="GET"&&method!=="HEAD")fail(405,"Método 
 if(!["GET","POST","PUT"].includes(method))fail(405,"Método inválido.");if(method!=="GET"&&(!env.APP_ORIGIN||r.headers.get("Origin")!==env.APP_ORIGIN||url.origin!==env.APP_ORIGIN))fail(403,"Origem não autorizada.");
 const u=await identity(r,env);
 if(p==="/api/agenda"||p.startsWith("/api/agenda/"))return agendaRoute(r,env,u,body,json);
+if(p==="/api/group"||p.startsWith("/api/group/"))return groupRoute(r,env,u,body,json,enrollmentAllows);
 if(p==="/api/logout"&&method==="POST"){await db.prepare("DELETE FROM sessions WHERE hash=?").bind(await hash(cookies(r)["__Host-tempo"])).run();return redirect("/",[cookie("__Host-tempo","",0)])}
 if(p==="/api/me"&&method==="GET"){let q=u.admin?db.prepare("SELECT * FROM scopes ORDER BY semester DESC,project"):db.prepare("SELECT s.* FROM scopes s JOIN memberships m ON m.scope_id=s.id WHERE m.email=? ORDER BY s.semester DESC,s.project").bind(u.email);return json({user:u,scopes:(await q.all()).results,agenda:env.TEMPO_AGENDA_ENABLED==="true"})}
 if(p==="/api/me"&&method==="PUT"){let b=await body(r),name=typeof b.name==="string"?b.name.trim():"";if(name.length<2||name.length>160)fail(400,"Informe o nome completo.");await db.prepare("UPDATE accounts SET name=? WHERE email=?").bind(name,u.email).run();return json({ok:true})}
