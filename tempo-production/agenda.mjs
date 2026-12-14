@@ -1,7 +1,7 @@
 import {reconcileCalendar,syncActivities,sameEvent} from "./calendar-sync-v2.mjs";
 import {can,log} from "./permissions.mjs";
 // Agenda do fonUFAL. Identity and CSRF are checked by worker.mjs before these routes.
-const calendar='gpeffufal@gmail.com', guest='fonufal@fale.ufal.br', zone='America/Maceio';
+const calendar='gpeffufal@gmail.com', guest='fonufal@googlegroups.com', zone='America/Maceio';
 const kinds=['Pesquisa em andamento','Resultados','Discussão de texto','Metodologia','Treinamento','Palestra','Ensaio de defesa','Outro'];
 const err=(status,message)=>{throw Object.assign(new Error(message),{status})};
 const field=(x,max,min=0)=>{if(typeof x!=='string')err(400,'Campo inválido.');let s=x.trim();if(s.length<min||s.length>max)err(400,'Revise o tamanho dos campos.');return s};

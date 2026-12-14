@@ -38,7 +38,7 @@ export async function reconcileCalendar(env,request,base){
  }catch(e){await db.prepare("UPDATE calendar_sync_health SET error=? WHERE id=1").bind(e.message==='calendar_limit'?'calendar_limit':'calendar_read').run();}
 }
 export function activityEvent(a){
- return {summary:'fonUFAL: '+a.title,description:safe(a.description||'')+(a.material?'\n'+safe(a.material):''),start:{dateTime:a.starts_at,timeZone:'America/Maceio'},end:{dateTime:a.ends_at,timeZone:'America/Maceio'},visibility:'public',attendees:[{email:'fonufal@fale.ufal.br'}],guestsCanModify:false,guestsCanInviteOthers:false,guestsCanSeeOtherGuests:false,extendedProperties:{private:{tempoActivity:a.id,tempoRevision:String(a.sync_revision)}}};
+ return {summary:'fonUFAL: '+a.title,description:safe(a.description||'')+(a.material?'\n'+safe(a.material):''),start:{dateTime:a.starts_at,timeZone:'America/Maceio'},end:{dateTime:a.ends_at,timeZone:'America/Maceio'},visibility:'public',attendees:[{email:'fonufal@googlegroups.com'}],guestsCanModify:false,guestsCanInviteOthers:false,guestsCanSeeOtherGuests:false,extendedProperties:{private:{tempoActivity:a.id,tempoRevision:String(a.sync_revision)}}};
 }
 export async function syncActivities(env,request,base,transform=x=>x){
  const db=env.DB,due=await rows(db.prepare("SELECT id FROM agenda_activities WHERE sync_revision>synced_revision AND sync_state<>'conflict' AND sync_lease<? AND (visibility='public' OR google_id IS NOT NULL) ORDER BY starts_at LIMIT 5").bind(Date.now()));
@@ -58,7 +58,7 @@ export async function syncActivities(env,request,base,transform=x=>x){
    const payload=transform(activityEvent(a));
    if(old){
     if(old.status==='cancelled'||(a.remote_etag&&old.etag!==a.remote_etag&&!sameEvent(old,payload))){state='conflict';error='calendar_remote_change';continue;}
-    if((old.attendees||[]).some(x=>x.email==='fonufal@fale.ufal.br'))delete payload.attendees;
+    if((old.attendees||[]).some(x=>x.email==='fonufal@googlegroups.com'))delete payload.attendees;
     const same=sameEvent(old,payload);
     if(same&&old.extendedProperties?.private?.tempoRevision===String(a.sync_revision)){synced=true;etag=old.etag;remoteId=gid;continue;}
     const r=await request(url+'?sendUpdates='+(same?'none':'all'),'PATCH',payload,old.etag);if(!r.ok)throw Error('calendar_patch');etag=(await r.json()).etag||null;

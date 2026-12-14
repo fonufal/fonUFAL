@@ -14,7 +14,7 @@ Branch de desenvolvimento: tempo-agenda. A versão homologada não é modificada
 
 O site atual, em src/utils/calendar.ts, lê o ICS público do Google Calendar gpeffufal@gmail.com e seleciona eventos com prefixo fonUFAL:. A página inicial apresenta três atividades próximas e o workflow website-deploy.yml reconstrói o site diariamente às 09:00 UTC e a cada publicação da main. Não é necessário alterar a main nem criar segunda agenda pública. A atualização do site é periódica, não instantânea.
 
-Os eventos das terças são produzidos a partir de inscrições explicitamente autorizadas para publicação; um evento por reunião, ID determinístico, revisão e ETag, convite fixo a fonufal@fale.ufal.br. Grades, perfis, reservas, orientações e registros internos não são publicados. O calendário é público: nome, título, resumo, material e localização devem ser adequados à divulgação. Não publicar links privados ou conteúdo sigiloso. A sala Meet deve ser gerenciada pela conta pessoal indicada pela coordenação; manter controle de admissão e revisar eventual expiração do código. Não gerar Meet a cada evento.
+Os eventos das terças são produzidos a partir de inscrições explicitamente autorizadas para publicação; um evento por reunião, ID determinístico, revisão e ETag, convite fixo a fonufal@googlegroups.com. Grades, perfis, reservas, orientações e registros internos não são publicados. O calendário é público: nome, título, resumo, material e localização devem ser adequados à divulgação. Não publicar links privados ou conteúdo sigiloso. A sala Meet deve ser gerenciada pela conta pessoal indicada pela coordenação; manter controle de admissão e revisar eventual expiração do código. Não gerar Meet a cada evento.
 
 ## Homologação e implantação
 

@@ -16,7 +16,7 @@ test('Consentimento explícito, conteúdo e duração',()=>{
 });
 test('Evento Google segue prefixo público do site e não envia e-mail pessoal',()=>{
  const e=googleEvent({id:'x',revision:3,starts_at:'2030-02-05T17:00:00.000Z',ends_at:'2030-02-05T19:00:00.000Z'},[{...t,presenter:'Pessoa A',email:'secret@example.org'}],'https://meet.google.com/abc-defg-hij');
- assert.equal(e.summary,'fonUFAL: Teste');assert.equal(e.attendees[0].email,'fonufal@fale.ufal.br');assert.ok(e.description.includes('&lt;script&gt;'));assert.ok(!JSON.stringify(e).includes('secret@example.org'));assert.equal(e.extendedProperties.private.tempoRevision,'3');
+ assert.equal(e.summary,'fonUFAL: Teste');assert.equal(e.attendees[0].email,'fonufal@googlegroups.com');assert.ok(e.description.includes('&lt;script&gt;'));assert.ok(!JSON.stringify(e).includes('secret@example.org'));assert.equal(e.extendedProperties.private.tempoRevision,'3');
 });
 test('Intervalos de reservas',()=>{
  assert.deepEqual(interval('2030-02-05T14:00','2030-02-05T15:00',now),['2030-02-05T17:00:00.000Z','2030-02-05T18:00:00.000Z']);
@@ -156,7 +156,7 @@ test('Importação Google ignora conteúdo privado e eventos de propriedade do C
  assert.equal(importable(e).start,'2030-02-05T17:00:00.000Z');assert.equal(importable({...e,visibility:'private'}),null);assert.equal(importable({...e,extendedProperties:{private:{tempoMeeting:'m'}}}),null);
  assert.ok(sameEvent(e,{...e,start:{dateTime:'2030-02-05T17:00:00Z'}}));
  const a=activityEvent({id:'x',title:'Seminário',description:'<script>',starts_at:e.start.dateTime,ends_at:e.end.dateTime,sync_revision:2});
- assert.ok(a.description.includes('&lt;script&gt;'));assert.equal(a.extendedProperties.private.tempoActivity,'x');
+ assert.deepEqual(a.attendees,[{email:'fonufal@googlegroups.com'}]);assert.ok(a.description.includes('&lt;script&gt;'));assert.equal(a.extendedProperties.private.tempoActivity,'x');
 });
 
 test('Correção de frequência exige justificativa, conserva histórico e não permite editar outro integrante',async()=>{
@@ -265,7 +265,7 @@ test('Homologação Google: calendário separado, sem convidados, sem divulgaç�
  assert.equal(calendarTarget({...e,TEMPO_CALENDAR_MODE:'live',CALENDAR_SYNC_APPROVED:'true'}).test,false);
  const target=calendarTarget({...e,TEMPO_TEST_CALENDAR_ID:'teste@group.calendar.google.com'});
  const base='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(target.id)+'/events';
- const x=calendarTestRequest(target,base+'?sendUpdates=all','POST',{summary:'fonUFAL: Exemplo',visibility:'public',attendees:[{email:'fonufal@fale.ufal.br'}],location:'https://meet.google.com/abc-defg-hij'});
+ const x=calendarTestRequest(target,base+'?sendUpdates=all','POST',{summary:'fonUFAL: Exemplo',visibility:'public',attendees:[{email:'fonufal@googlegroups.com'}],location:'https://meet.google.com/abc-defg-hij'});
  assert.equal(new URL(x.url).searchParams.get('sendUpdates'),'none');
  assert.deepEqual(x.data.attendees,[]);assert.equal(x.data.visibility,'private');assert.equal(x.data.location,'');
  assert.equal(x.data.summary,'[Homologação] Exemplo');
