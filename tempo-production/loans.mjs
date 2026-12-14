@@ -44,11 +44,12 @@ export async function loanRoute(r,env,u,body,json){
   if(!allowed[l.status]?.includes(action))err(409,'Transição não permitida.');
   const note=clean(b.note??'',600,action==='rejected'?3:0);
   if(action==='approved'&&l.due<today())err(409,'O prazo solicitado já terminou.');
-  if(action==='collected'&&l.pickup>today())err(409,'A retirada ainda não está prevista para hoje.');
+  if(action==='collected'&&(l.pickup>today()||l.due<today()))err(409,'A retirada ainda não está prevista para hoje.');
+  let confirmed=l.confirmed_unit;if(action==='approved'&&l.kind==='equipment'){const item=await db.prepare('SELECT unit FROM loan_items WHERE id=? AND enabled=1').bind(l.item_id).first();if(!item||item.unit==='Unidade a conferir')err(409,'Identifique a unidade física no catálogo antes de aprovar.');confirmed=item.unit;}
   try{
-   const result=await db.prepare("UPDATE loans SET status=?,actor=?,note=?,updated_at=CURRENT_TIMESTAMP,collected_at=CASE WHEN ?='collected' THEN CURRENT_TIMESTAMP ELSE collected_at END,returned_at=CASE WHEN ?='returned' THEN CURRENT_TIMESTAMP ELSE returned_at END WHERE id=? AND status=?").bind(action,u.email,note,action,action,id,l.status).run();
+   const result=await db.prepare("UPDATE loans SET status=?,actor=?,note=?,confirmed_unit=?,updated_at=CURRENT_TIMESTAMP,collected_at=CASE WHEN ?='collected' THEN CURRENT_TIMESTAMP ELSE collected_at END,returned_at=CASE WHEN ?='returned' THEN CURRENT_TIMESTAMP ELSE returned_at END WHERE id=? AND status=?").bind(action,u.email,note,confirmed,action,action,id,l.status).run();
    if((result.meta?.changes??result.changes)!==1)err(409,'O registro mudou. Atualize a página.');
-  }catch(e){if(/loan_conflict/.test(e.message))err(409,'Há outro empréstimo aprovado ou não devolvido para este equipamento no período.');if(/loan_disabled/.test(e.message))err(409,'Equipamento desativado.');if(/loan_transition/.test(e.message))err(409,'O registro mudou.');throw e}
+  }catch(e){if(/loan_conflict/.test(e.message))err(409,'Há outro empréstimo aprovado ou não devolvido para este equipamento no período.');if(/loan_disabled/.test(e.message))err(409,'Equipamento desativado.');if(/loan_unverified/.test(e.message))err(409,'Identifique a unidade física no catálogo antes de aprovar.');if(/loan_transition/.test(e.message))err(409,'O registro mudou.');throw e}
   return json({ok:true});
  }
  if(p==='/api/loans/catalog'&&m==='PUT'){
@@ -56,7 +57,7 @@ export async function loanRoute(r,env,u,body,json){
   const b=await body(r),name=clean(b.name,180,2),category=clean(b.category,80,2),unit=clean(b.unit,100,1),note=clean(b.note??'',600),enabled=b.enabled===true?1:0;
   const id=b.id?clean(b.id,80,1):crypto.randomUUID();
   try{if(b.id){const old=await db.prepare('SELECT id FROM loan_items WHERE id=?').bind(id).first();if(!old)err(404,'Equipamento não encontrado.');await db.prepare('UPDATE loan_items SET name=?,category=?,unit=?,note=?,enabled=? WHERE id=?').bind(name,category,unit,note,enabled,id).run()}else await db.prepare('INSERT INTO loan_items(id,category,name,unit,note,enabled) VALUES(?,?,?,?,?,?)').bind(id,category,name,unit,note,enabled).run()}
-  catch(e){if(/UNIQUE/.test(e.message))err(409,'Já existe um item com este nome e identificação.');throw e}
+  catch(e){if(/loan_catalog_busy/.test(e.message))err(409,'Há empréstimo aprovado ou em uso; preserve a identificação e o estado do item.');if(/UNIQUE/.test(e.message))err(409,'Já existe um item com este nome e identificação.');throw e}
   return json({ok:true,id});
  }
  err(404,'Recurso não encontrado.');

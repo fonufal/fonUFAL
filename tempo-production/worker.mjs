@@ -22,8 +22,9 @@ const authErrorPage = `<!doctype html>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/agenda.css">
 <link rel="stylesheet" href="/calendar.css">
+<link rel="stylesheet" href="/clean.css">
 </head>
-<body>
+<body class="calendar-v2">
 <a class="skip-link" href="#main">Ir para o conteúdo</a>
 <header><div class="top"><div class="brand"><img src="/fonufal.svg" alt="fonUFAL"><span>Calendário</span></div></div></header>
 <main id="main" tabindex="-1">

@@ -24,7 +24,7 @@ CREATE TABLE loans (
  terms_version TEXT NOT NULL REFERENCES loan_terms(version), accepted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  status TEXT NOT NULL DEFAULT 'requested' CHECK(status IN('requested','approved','collected','returned','rejected','cancelled')),
  actor TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
- updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, collected_at TEXT, returned_at TEXT,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, confirmed_unit TEXT NOT NULL DEFAULT '', collected_at TEXT, returned_at TEXT,
  CHECK((kind='equipment' AND item_id IS NOT NULL AND length(reason)>0) OR (kind='book' AND item_id IS NULL))
 );
 CREATE INDEX loan_item_period ON loans(item_id,status,pickup,due);
@@ -38,6 +38,7 @@ CREATE TRIGGER loan_no_delete BEFORE DELETE ON loans BEGIN SELECT RAISE(ABORT,'i
 CREATE TRIGGER loan_terms_snapshot BEFORE UPDATE ON loans WHEN OLD.id<>NEW.id OR OLD.borrower<>NEW.borrower OR OLD.borrower_name<>NEW.borrower_name OR OLD.kind<>NEW.kind OR OLD.item_id IS NOT NEW.item_id OR OLD.title<>NEW.title OR OLD.unit<>NEW.unit OR OLD.pickup<>NEW.pickup OR OLD.due<>NEW.due OR OLD.reason<>NEW.reason OR OLD.terms_version<>NEW.terms_version OR OLD.accepted_at<>NEW.accepted_at OR OLD.created_at<>NEW.created_at BEGIN SELECT RAISE(ABORT,'immutable_loan'); END;
 CREATE TRIGGER loan_transition BEFORE UPDATE OF status ON loans WHEN OLD.status<>NEW.status BEGIN
  SELECT CASE WHEN NOT ((OLD.status='requested' AND NEW.status IN('approved','rejected','cancelled')) OR (OLD.status='approved' AND NEW.status IN('collected','cancelled')) OR (OLD.status='collected' AND NEW.status='returned')) THEN RAISE(ABORT,'loan_transition') END;
+ SELECT CASE WHEN NEW.kind='equipment' AND NEW.status='approved' AND (NEW.confirmed_unit='' OR NEW.confirmed_unit='Unidade a conferir') THEN RAISE(ABORT,'loan_unverified') END;
  SELECT CASE WHEN NEW.kind='equipment' AND NEW.status IN('approved','collected') AND NOT EXISTS(SELECT 1 FROM loan_items WHERE id=NEW.item_id AND enabled=1) THEN RAISE(ABORT,'loan_disabled') END;
  SELECT CASE WHEN NEW.kind='equipment' AND NEW.status IN('approved','collected') AND EXISTS(
   SELECT 1 FROM loans l WHERE l.id<>NEW.id AND l.item_id=NEW.item_id AND l.status IN('approved','collected') AND
@@ -105,3 +106,6 @@ INSERT INTO loan_items(id,category,name,unit,note,enabled) VALUES
 ('lf-057','Cabos e fontes','Cabo IEC C7 com adaptador internacional','Unidade a conferir','',1),
 ('lf-058','Cabos e fontes','Cabo Ethernet RJ-45','Unidade a conferir','',1),
 ('lf-059','Imagem','Blackmagic ATEM Television Studio HD8 ISO','Unidade a conferir','Mesa de produção; retirada a conferir.',0);
+
+CREATE TRIGGER loan_catalog_busy BEFORE UPDATE ON loan_items WHEN (OLD.name<>NEW.name OR OLD.unit<>NEW.unit OR OLD.enabled<>NEW.enabled) AND EXISTS(SELECT 1 FROM loans WHERE item_id=OLD.id AND status IN('approved','collected')) BEGIN SELECT RAISE(ABORT,'loan_catalog_busy'); END;
+CREATE TRIGGER loan_unit_snapshot BEFORE UPDATE ON loans WHEN OLD.confirmed_unit<>NEW.confirmed_unit AND NOT(OLD.status='requested' AND NEW.status='approved') BEGIN SELECT RAISE(ABORT,'immutable_loan'); END;
