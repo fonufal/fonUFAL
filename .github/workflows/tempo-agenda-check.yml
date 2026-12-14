@@ -21,7 +21,10 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium webkit
+      - run: npm install --prefix "$RUNNER_TEMP/tempo-audit" --no-save --no-package-lock axe-core@4.10.3 @fontsource-variable/newsreader @fontsource/inter @fontsource/jetbrains-mono
       - run: python tempo-production/tests/mobile_agenda.py
+        env:
+          TEMPO_AUDIT_DEPS: ${{ runner.temp }}/tempo-audit
       - uses: actions/upload-artifact@v4
         if: always()
         with:

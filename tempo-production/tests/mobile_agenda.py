@@ -1,4 +1,6 @@
 from pathlib import Path
+import os
+import base64
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
@@ -8,6 +10,24 @@ import json
 
 EVIDENCE = Path("tempo-mobile-evidence")
 EVIDENCE.mkdir(exist_ok=True)
+AUDIT_DEPS=os.environ.get("TEMPO_AUDIT_DEPS")
+AUDIT_RESULTS=[]
+
+def audit_styles():
+    if not AUDIT_DEPS: return ""
+    root=Path(AUDIT_DEPS)/"node_modules"
+    pieces=[]
+    for family,pkg,weights in [("Newsreader","@fontsource-variable/newsreader",[400,500,600]),("Inter","@fontsource/inter",[400,500,600,700]),("JetBrains Mono","@fontsource/jetbrains-mono",[500,600])]:
+        files=root/pkg/"files"
+        for weight in weights:
+            if pkg.startswith("@fontsource-variable"):
+                paths=sorted(files.glob("*-latin-wght-normal.woff2")) or sorted(files.glob("*-latin-standard-normal.woff2")) or sorted(files.glob("*-latin-*-normal.woff2"))
+            else: paths=sorted(files.glob(f"*-latin-{weight}-normal.woff2"))
+            if not paths: raise RuntimeError(f"Fonte de teste indisponível: {family} {weight}")
+            data=base64.b64encode(paths[0].read_bytes()).decode("ascii")
+            pieces.append(f"@font-face{{font-family:'{family}';font-style:normal;font-weight:{weight};src:url(data:font/woff2;base64,{data}) format('woff2');}}")
+    return "\\n".join(pieces).replace("\\n","\n")
+FONT_CSS=audit_styles()
 
 ROOT = Path(__file__).resolve().parents[1] / "assets"
 server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(ROOT)))
@@ -87,10 +107,19 @@ def run(browser, width, height, admin, role=None):
             }.get(path,{"error":"unknown"})
         route.fulfill(status=200,content_type="application/json",body=json.dumps(value))
     page.route("**/api/**",api)
-    page.route("https://fonts.googleapis.com/**",lambda r:r.fulfill(status=200,content_type="text/css",body=""))
+    audit=bool(AUDIT_DEPS and v2 and width in (390,1280) and role in ("researcher","admin","ic"))
+    page.route("https://fonts.googleapis.com/**",lambda r:r.fulfill(status=200,content_type="text/css",body=FONT_CSS if audit else ""))
     page.goto(url,wait_until="networkidle")
     page.locator("h1").filter(has_text="Agenda").wait_for()
     def fits(name):
+        if audit and name in ("agenda","meetings","presentation","room","room-week","attendance","week","team","activities","group-admin","archive","report","report-desktop","management"):
+            page.evaluate("document.fonts.ready")
+            if not page.evaluate("typeof axe !== 'undefined'"):
+                page.add_script_tag(path=str(Path(AUDIT_DEPS)/"node_modules"/"axe-core"/"axe.min.js"))
+            result=page.evaluate("""async () => {const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})).slice(0,8)})),incomplete:r.incomplete.map(v=>v.id),fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family)}}""")
+            AUDIT_RESULTS.append({"engine":browser.browser_type.name,"width":width,"role":role,"page":name,**result})
+            (EVIDENCE/"accessibility.json").write_text(json.dumps(AUDIT_RESULTS,ensure_ascii=False,indent=2))
+            if name=="agenda": assert "Newsreader" in result["fonts"] and "Inter" in result["fonts"],result["fonts"]
         size=page.evaluate("({view:document.documentElement.clientWidth,doc:document.documentElement.scrollWidth})")
         if size["doc"]>size["view"]+1:
             page.screenshot(path=str(EVIDENCE/(f"FAIL-{browser.browser_type.name}-{width}-{role}-{name}.png")),full_page=True)
@@ -113,6 +142,8 @@ def run(browser, width, height, admin, role=None):
                 page.locator(f'[data-tab="{name}"]').click()
         else: page.locator("#nav-more").select_option(name)
         page.locator("h1").filter(has_text=heading).wait_for()
+        if name=="room" and v2: page.locator(".room-days").wait_for()
+        if name=="attendance" and v2: page.locator("#attendance-form").wait_for()
         fits(name)
     fits("agenda")
     if v2:
