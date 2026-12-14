@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {drainNotificationOutbox} from "./notification-outbox.mjs";
-const migrations=["0001_initial.sql","0002_notification_outbox.sql"]
+const migrations=["0001_initial.sql","0002_notification_outbox.sql","0003_calendar_notifications.sql"]
   .map(p=>readFileSync(new URL("migrations/"+p,import.meta.url),"utf8"));
 function fixture(){
   const sqlite=new DatabaseSync(":memory:");
@@ -86,4 +86,96 @@ test("membership revocation and non-test membership suppress queued events while
     assert.equal((await drainNotificationOutbox({...x.ctx,...opt,transport:mock})).suppressed,2);
     assert.ok(x.out().every(row=>row.status==="suppressed"));
   }
+});
+
+const day=86400000, start=Date.UTC(2027,0,10,12);
+function calendar(){
+  const x=fixture();
+  x.sqlite.exec("DELETE FROM plans; DELETE FROM history;");
+  x.sqlite.prepare("INSERT INTO tempo_notice_calendar(scope_id,opens_ms,deadline_ms) VALUES('fixture',?,?)").run(start,start+3*day);
+  return x;
+}
+function capture(){
+  const got=[];
+  return {got, supportsIdempotency:true, async send(p){got.push(p);}};
+}
+test("calendar notices are per eligible member and once per stage even under concurrent ticks",async()=>{
+  const x=calendar(), transport=capture();
+  x.sqlite.exec("INSERT INTO accounts(email) VALUES('not-allowed@example.test'); INSERT INTO memberships(scope_id,email) VALUES('fixture','not-allowed@example.test');");
+  let t=start-1;
+  const cfg={...x.ctx,transport,now:()=>t};
+  for(const mode of ["off","dry-run","live"])assert.equal((await drainNotificationOutbox({...cfg,mode})).calendarQueued,0);
+  x.enable();
+  assert.equal((await drainNotificationOutbox(cfg)).calendarQueued,0);
+  t=start;
+  const results=await Promise.all([drainNotificationOutbox(cfg),drainNotificationOutbox(cfg)]);
+  assert.equal(results.reduce((a,b)=>a+b.sent,0),1);
+  assert.equal((await drainNotificationOutbox(cfg)).sent,0);
+  t=start+2*day;
+  assert.equal((await drainNotificationOutbox(cfg)).sent,1);
+  t=start+3*day;
+  assert.equal((await drainNotificationOutbox(cfg)).sent,1);
+  assert.equal((await drainNotificationOutbox(cfg)).sent,0);
+  assert.equal(transport.got.length,3);
+  assert.deepEqual(transport.got.map(p=>p.to),Array(3).fill("learner@example.test"));
+  assert.deepEqual(transport.got.map(p=>p.subject),["TEMPO: período de planejamento aberto","TEMPO: prazo de submissão próximo","TEMPO: planejamento ainda não submetido"]);
+  assert.equal(new Set(transport.got.map(p=>p.idempotencyKey)).size,3);
+  assert.ok(transport.got.every(p=>p.idempotencyKey.startsWith("tempo-calendar-v1-")&&!p.text.includes(p.to)));
+  assert.deepEqual(x.sqlite.prepare("PRAGMA foreign_key_check").all(),[]);
+});
+test("queued calendar reminder is suppressed after submission, including subsequent edits in draft",async()=>{
+  const x=calendar(); x.enable();
+  let t=start+2*day;
+  const attempted=capture(), original=attempted.send.bind(attempted);
+  attempted.send=async p=>{await original(p);throw Error("synthetic timeout");};
+  const cfg={...x.ctx,transport:attempted,now:()=>t};
+  assert.equal((await drainNotificationOutbox(cfg)).deferred,1);
+  x.sqlite.exec("INSERT INTO plans(scope_id,email) VALUES('fixture','learner@example.test');");
+  x.change("submitted"); x.change("draft");
+  const good=capture();
+  t+=60001;
+  assert.equal((await drainNotificationOutbox({...cfg,transport:good})).suppressed,1);
+  t=start+3*day;
+  assert.equal((await drainNotificationOutbox({...cfg,transport:good})).calendarQueued,0);
+  assert.equal(good.got.filter(p=>p.idempotencyKey.startsWith("tempo-calendar-v1-")).length,0);
+});
+test("closed semesters and expired calendar windows do not produce mail",async()=>{
+  const x=calendar(), transport=capture();
+  x.enable();x.sqlite.exec("UPDATE scopes SET open=0");
+  const cfg={...x.ctx,transport,now:()=>start};
+  assert.equal((await drainNotificationOutbox(cfg)).sent,0);
+  x.sqlite.exec("UPDATE scopes SET open=1");
+  assert.equal((await drainNotificationOutbox({...cfg,now:()=>start+4*day})).sent,0);
+  assert.equal(transport.got.length,0);
+});
+test("real Worker schedule entrypoint stays off; only uses credential-free mock binding after opt-in",async()=>{
+  const {default:worker}=await import("./worker.mjs");
+  const x=calendar();let job;
+  const guard=new Proxy({TEMPO_EMAIL_MODE:"off"},{get(o,k){if(k!=="TEMPO_EMAIL_MODE")throw Error("Off mode must not touch any dependency.");return o[k];}});
+  worker.scheduled({},guard,{waitUntil(p){job=p;}});
+  assert.equal((await job).sent,0);
+  const {runScheduledNotifications}=await import("./institutional-notifications.mjs");
+  const env={DB:x.db,TEMPO_EMAIL_MODE:"live",APP_ORIGIN:x.ctx.appOrigin,TEMPO_TEST_EMAILS:x.ctx.testEmails,
+    ADMIN_EMAILS:x.ctx.adminEmails,TEMPO_NOTIFICATION_ADMIN:x.ctx.adminEmail,TEMPO_ENROLLMENT_OPEN:"false"};
+  assert.equal((await runScheduledNotifications(env,()=>start)).sent,0);
+  x.enable();
+  await assert.rejects(runScheduledNotifications(env,()=>start),/não homologado/);
+  const requests=[];
+  env.TEMPO_MAILER_IDEMPOTENT="true";
+  let ack=false;
+  env.TEMPO_MAILER={async fetch(req){
+    const p=await req.json();
+    assert.equal(req.url,"https://tempo-mailer.internal/send");
+    assert.equal(req.method,"POST"); assert.equal(req.redirect,"error");
+    assert.equal(req.headers.get("idempotency-key"),p.idempotencyKey);
+    assert.equal(req.headers.has("authorization"),false);
+    assert.equal(p.to,"learner@example.test");
+    requests.push(p);
+    return Response.json({accepted:ack,idempotencyKey:p.idempotencyKey});
+  }};
+  assert.equal((await runScheduledNotifications(env,()=>start)).deferred,1);
+  ack=true;
+  assert.equal((await runScheduledNotifications(env,()=>start+60001)).sent,1);
+  assert.equal(requests.length,2);
+  assert.equal(requests[0].idempotencyKey,requests[1].idempotencyKey);
 });

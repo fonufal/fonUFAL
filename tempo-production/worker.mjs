@@ -1,3 +1,4 @@
+import { runScheduledNotifications } from "./institutional-notifications.mjs";
 const MIN=40;
 const enc=new TextEncoder();
 const random=()=>[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,"0")).join("");
@@ -46,4 +47,4 @@ if(p==="/api/admin/team"&&method==="GET"){requireAdmin(u);await scopeCheck(db,u,
 if(p==="/api/admin/history"&&method==="GET"){requireAdmin(u);await scopeCheck(db,u,id);let q=await db.prepare("SELECT * FROM history WHERE scope_id=? ORDER BY id DESC LIMIT 500").bind(id).all();return json({history:q.results.map(row)})}
 if(p==="/api/admin/review"&&method==="PUT"){requireAdmin(u);await scopeCheck(db,u,id,true);let b=await body(r),e=String(b.email||"").toLowerCase(),note=typeof b.note==="string"?b.note.trim().slice(0,500):"";if(!emailValid(e)||!Number.isInteger(b.version)||!["approve","return"].includes(b.action))fail(400,"Revisão inválida.");let x=await db.prepare("SELECT * FROM plans WHERE scope_id=? AND email=?").bind(id,e).first();if(!x||x.version!==b.version||!canReview(x.status,b.action,x.slots))fail(409,"Planejamento alterado ou não submetido.");let y=await db.prepare("UPDATE plans SET status=?,active_slots=CASE WHEN ?='approved' THEN slots ELSE active_slots END,note=?,version=version+1,updated=CURRENT_TIMESTAMP WHERE scope_id=? AND email=? AND version=? AND status='submitted' AND EXISTS(SELECT 1 FROM scopes WHERE id=? AND open=1) AND EXISTS(SELECT 1 FROM memberships WHERE scope_id=? AND email=?)").bind(b.action==="approve"?"approved":"revision",b.action==="approve"?"approved":"revision",note,id,e,b.version,id,id,e).run();if(y.meta.changes!==1)fail(409,"Registro alterado. Recarregue.");return json({ok:true})}
 fail(404,"Recurso não encontrado.")}
-export default {async fetch(r,env){try{return await handle(r,env)}catch(e){return json({error:e.status?e.message:"Falha interna. Tente novamente."},e.status||500)}}};
+export default {scheduled(_event,env,ctx){ctx.waitUntil(runScheduledNotifications(env));},async fetch(r,env){try{return await handle(r,env)}catch(e){return json({error:e.status?e.message:"Falha interna. Tente novamente."},e.status||500)}}};
