@@ -111,11 +111,29 @@ async function token(env){
  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:env.TEMPO_CALENDAR_REFRESH_TOKEN,client_id:env.TEMPO_CALENDAR_CLIENT_ID,client_secret:env.TEMPO_CALENDAR_CLIENT_SECRET}),signal:AbortSignal.timeout(10000)});
  if(!r.ok)throw Error('calendar_auth');const j=await r.json();if(!j.access_token)throw Error('calendar_auth');return j.access_token;
 }
+export function calendarTarget(env){
+ if(env.TEMPO_AGENDA_ENABLED!=='true')return null;
+ const mode=env.TEMPO_CALENDAR_MODE;
+ if(mode==='test'){
+  const id=String(env.TEMPO_TEST_CALENDAR_ID||'').trim();
+  if(env.CALENDAR_V2_ENABLED!=='true'||env.TEMPO_ENROLLMENT_OPEN!=='false'||! /^[a-z0-9_.+-]+@group\.calendar\.google\.com$/i.test(id))return null;
+  return {id,test:true};
+ }
+ if(mode!=='live'||env.CALENDAR_V2_ENABLED==='true'&&env.CALENDAR_SYNC_APPROVED!=='true')return null;
+ return {id:calendar,test:false};
+}
+export function calendarTestRequest(target,url,method='GET',data){
+ const base='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(target.id)+'/events',u=new URL(url);
+ if(u.origin!=='https://www.googleapis.com'||!(u.pathname===new URL(base).pathname||u.pathname.startsWith(new URL(base).pathname+'/')))throw Error('calendar_target');
+ if(!target.test)return {url, data};
+ if(method!=='GET')u.searchParams.set('sendUpdates','none');
+ return {url:u.href,data:data?{...data,summary:'[Homologação] '+String(data.summary||'').replace(/^\[Homologação\]\s*/,'').replace(/^fonUFAL:\s*/,''),visibility:'private',attendees:[],location:''}:data};
+}
 export async function syncAgenda(env){
- if(env.TEMPO_AGENDA_ENABLED!=='true'||env.TEMPO_CALENDAR_MODE!=='live')return;
+ const target=calendarTarget(env);if(!target)return;
  if(!env.TEMPO_CALENDAR_REFRESH_TOKEN||!env.TEMPO_CALENDAR_CLIENT_ID||!env.TEMPO_CALENDAR_CLIENT_SECRET||!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(env.TEMPO_MEET_URL||''))return;
- const db=env.DB,access=await token(env),base='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calendar)+'/events';
- const request=(url,method='GET',data,etag)=>fetch(url,{method,headers:{Authorization:'Bearer '+access,...(data?{'Content-Type':'application/json'}:{}),...(etag?{'If-Match':etag}:{})},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(15000)});
+ const db=env.DB,access=await token(env),base='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(target.id)+'/events';
+ const request=(url,method='GET',data,etag)=>{const out=calendarTestRequest(target,url,method,data);return fetch(out.url,{method,headers:{Authorization:'Bearer '+access,...(out.data?{'Content-Type':'application/json'}:{}),...(etag?{'If-Match':etag}:{})},body:out.data?JSON.stringify(out.data):undefined,signal:AbortSignal.timeout(15000)});};
  if(env.CALENDAR_V2_ENABLED==='true')await reconcileCalendar(env,request,base);
  const due=await rows(db.prepare("SELECT id FROM agenda_meetings WHERE revision>synced_revision AND sync_lease<? AND sync_state<>'conflict' ORDER BY day LIMIT 5").bind(Date.now()));
  for(const {id} of due){
@@ -140,6 +158,7 @@ export async function syncAgenda(env){
     if(!m.publish&&!publicTalks.length){payload.summary='Reunião do grupo';payload.description='';payload.visibility='private';}
     if(payload.visibility==='public'&&env.CALENDAR_PUBLIC_MEET!=='true')payload.location='';
    }
+   if(target.test)Object.assign(payload,calendarTestRequest(target,url,'PATCH',payload).data);
    if(old){
     if(old.status==='cancelled'){state='conflict';continue;}
     if(env.CALENDAR_V2_ENABLED==='true'&&m.remote_etag&&old.etag!==m.remote_etag&&!sameEvent(old,payload)){state='conflict';continue;}
@@ -158,5 +177,5 @@ export async function syncAgenda(env){
   }catch(e){state='pending';if(env.CALENDAR_V2_ENABLED==='true')await db.prepare('UPDATE agenda_meetings SET last_sync_error=?,last_sync_at=CURRENT_TIMESTAMP WHERE id=?').bind(['calendar_read','calendar_delete','calendar_patch','calendar_overlap','calendar_create'].includes(e.message)?e.message:'calendar_error',id).run();}
   finally{if(env.CALENDAR_V2_ENABLED==='true'&&synced)await db.prepare("UPDATE agenda_meetings SET last_sync_error='',last_sync_at=CURRENT_TIMESTAMP,remote_etag=? WHERE id=?").bind(remoteEtag,id).run();await db.prepare("UPDATE agenda_meetings SET synced_revision=CASE WHEN ?=1 THEN MAX(synced_revision,?) ELSE synced_revision END,sync_state=CASE WHEN revision<>? THEN 'pending' ELSE ? END,google_id=CASE WHEN ?=1 THEN ? ELSE google_id END,sync_lease=0,sync_token='' WHERE id=? AND sync_token=?").bind(synced?1:0,m.revision,m.revision,synced?'synced':state,synced?1:0,m.google_id||googleId(id),id,lease).run();}
  }
- if(env.CALENDAR_V2_ENABLED==='true')await syncActivities(env,request,base);
+ if(env.CALENDAR_V2_ENABLED==='true')await syncActivities(env,request,base,target.test?(payload=>calendarTestRequest(target,base,'POST',payload).data):undefined);
 }

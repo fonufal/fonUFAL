@@ -255,3 +255,21 @@ test('Publicação de atividade simulada: criação única, atualização e reti
  d.sql.prepare("UPDATE agenda_activities SET status='cancelled' WHERE id=?").run(id);
  await syncActivities(env,request,base);assert.deepEqual(writes,['POST','PATCH','DELETE']);assert.equal(remote.size,0);
 });
+
+test('Homologação Google: calendário separado, sem convidados, sem divulgação e produção bloqueada por padrão',async()=>{
+ const {calendarTarget,calendarTestRequest}=await import('./agenda.mjs');
+ const e={TEMPO_AGENDA_ENABLED:'true',CALENDAR_V2_ENABLED:'true',TEMPO_ENROLLMENT_OPEN:'false',TEMPO_CALENDAR_MODE:'test'};
+ assert.equal(calendarTarget({...e,TEMPO_TEST_CALENDAR_ID:'gpeffufal@gmail.com'}),null);
+ assert.equal(calendarTarget({...e,TEMPO_TEST_CALENDAR_ID:'teste@group.calendar.google.com',TEMPO_ENROLLMENT_OPEN:'true'}),null);
+ assert.equal(calendarTarget({...e,TEMPO_CALENDAR_MODE:'live'}),null);
+ assert.equal(calendarTarget({...e,TEMPO_CALENDAR_MODE:'live',CALENDAR_SYNC_APPROVED:'true'}).test,false);
+ const target=calendarTarget({...e,TEMPO_TEST_CALENDAR_ID:'teste@group.calendar.google.com'});
+ const base='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(target.id)+'/events';
+ const x=calendarTestRequest(target,base+'?sendUpdates=all','POST',{summary:'fonUFAL: Exemplo',visibility:'public',attendees:[{email:'fonufal@fale.ufal.br'}],location:'https://meet.google.com/abc-defg-hij'});
+ assert.equal(new URL(x.url).searchParams.get('sendUpdates'),'none');
+ assert.deepEqual(x.data.attendees,[]);assert.equal(x.data.visibility,'private');assert.equal(x.data.location,'');
+ assert.equal(x.data.summary,'[Homologação] Exemplo');
+ assert.deepEqual(calendarTestRequest(target,base,'PATCH',x.data).data,x.data);
+ assert.throws(()=>calendarTestRequest(target,'https://www.googleapis.com/calendar/v3/calendars/gpeffufal%40gmail.com/events','POST',{}),/calendar_target/);
+ assert.equal(new URL(calendarTestRequest(target,base+'/x?sendUpdates=all','DELETE').url).searchParams.get('sendUpdates'),'none');
+});

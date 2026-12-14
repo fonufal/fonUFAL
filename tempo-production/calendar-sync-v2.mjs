@@ -40,7 +40,7 @@ export async function reconcileCalendar(env,request,base){
 export function activityEvent(a){
  return {summary:'fonUFAL: '+a.title,description:safe(a.description||'')+(a.material?'\n'+safe(a.material):''),start:{dateTime:a.starts_at,timeZone:'America/Maceio'},end:{dateTime:a.ends_at,timeZone:'America/Maceio'},visibility:'public',attendees:[{email:'fonufal@fale.ufal.br'}],guestsCanModify:false,guestsCanInviteOthers:false,guestsCanSeeOtherGuests:false,extendedProperties:{private:{tempoActivity:a.id,tempoRevision:String(a.sync_revision)}}};
 }
-export async function syncActivities(env,request,base){
+export async function syncActivities(env,request,base,transform=x=>x){
  const db=env.DB,due=await rows(db.prepare("SELECT id FROM agenda_activities WHERE sync_revision>synced_revision AND sync_state<>'conflict' AND sync_lease<? AND (visibility='public' OR google_id IS NOT NULL) ORDER BY starts_at LIMIT 5").bind(Date.now()));
  for(const {id} of due){
   const lease=crypto.randomUUID(),a=await db.prepare("UPDATE agenda_activities SET sync_token=?,sync_lease=? WHERE id=? AND sync_lease<? AND sync_revision>synced_revision AND sync_state<>'conflict' RETURNING *").bind(lease,Date.now()+180000,id,Date.now()).first();if(!a)continue;
@@ -55,7 +55,7 @@ export async function syncActivities(env,request,base){
     if(old&&old.status!=='cancelled'){const r=await request(url+'?sendUpdates=all','DELETE',undefined,old.etag);if(![204,404,410].includes(r.status))throw Error('calendar_delete');}
     synced=true;etag=null;remoteId=null;continue;
    }
-   const payload=activityEvent(a);
+   const payload=transform(activityEvent(a));
    if(old){
     if(old.status==='cancelled'||(a.remote_etag&&old.etag!==a.remote_etag&&!sameEvent(old,payload))){state='conflict';error='calendar_remote_change';continue;}
     if((old.attendees||[]).some(x=>x.email==='fonufal@fale.ufal.br'))delete payload.attendees;
