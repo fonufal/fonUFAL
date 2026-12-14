@@ -83,7 +83,7 @@ def run(browser, width, height, admin, role=None):
     page.route("**/api/**",api)
     page.route("https://fonts.googleapis.com/**",lambda r:r.fulfill(status=200,content_type="text/css",body=""))
     page.goto(url,wait_until="networkidle")
-    page.locator("h1").filter(has_text="Coordenação" if v2 and admin else "Agenda").wait_for()
+    page.locator("h1").filter(has_text="Agenda").wait_for()
     def fits(name):
         size=page.evaluate("({view:document.documentElement.clientWidth,doc:document.documentElement.scrollWidth})")
         if size["doc"]>size["view"]+1:
@@ -122,7 +122,7 @@ def run(browser, width, height, admin, role=None):
     prefix=f"{browser.browser_type.name}-{width}-{role or ('admin' if admin else 'member')}"
     page.screenshot(path=str(EVIDENCE/(prefix+"-agenda.png")),full_page=True)
     if not mobile:
-        tab("room","Ocupação presencial")
+        tab("room","Sala")
         page.screenshot(path=str(EVIDENCE/(prefix+"-room.png")),full_page=True)
         page.locator("[data-room-view=week]").click()
         page.locator(".room-matrix").wait_for()
@@ -162,13 +162,16 @@ def run(browser, width, height, admin, role=None):
     tab("activities","Pesquisa" if v2 else "Atividades")
     tab("archive","Acervo")
     if v2:
+        page.locator("#archive-kind").select_option("Resultados")
+        fits("archive-filter")
+        page.locator("#archive-reset").click()
         tab("report","Relatório semestral")
         page.locator("#report-csv").wait_for()
         fits("report")
         page.screenshot(path=str(EVIDENCE/(prefix+"-report.png")),full_page=True)
     tab("availability","Disponibilidade")
     if v2:
-        tab("room","Ocupação presencial")
+        tab("room","Sala")
         assert page.locator(".room-roster").get_by_text("Pesquisadora de teste").is_visible()
         page.screenshot(path=str(EVIDENCE/(prefix+"-room.png")),full_page=True)
         page.locator("[data-room-view=week]").click()
@@ -193,7 +196,7 @@ def run(browser, width, height, admin, role=None):
             page.locator("#weekly-save").click()
             page.wait_for_function("document.getElementById('weekly-save') !== null")
             assert any(x[0]=="calendar/room-weekly" for x in state["posts"])
-        page.locator("#attendance-open").click()
+        tab("attendance","Frequência na sala")
         page.locator("#attendance-form").wait_for()
         fits("attendance")
         page.screenshot(path=str(EVIDENCE/(prefix+"-attendance.png")),full_page=True)
