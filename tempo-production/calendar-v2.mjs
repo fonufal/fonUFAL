@@ -7,6 +7,16 @@ export const minimum=role=>role==='ic'?40:0;
 export const profileLabel=role=>roleNames[role]||'Vínculo a classificar';
 export const v2=env=>env.CALENDAR_V2_ENABLED==='true';
 export async function policy(db,scope,email){const p=await db.prepare('SELECT role FROM calendar_profiles WHERE scope_id=? AND email=?').bind(scope,email).first();return {role:p?.role||null,min_slots:minimum(p?.role)};}
+export async function sharedPlan(db,scope,email){
+ const p=await db.prepare("SELECT c.role,c.stipend_id,b.primary_scope,s.semester FROM calendar_profiles c JOIN scopes s ON s.id=c.scope_id LEFT JOIN calendar_stipends b ON b.id=c.stipend_id WHERE c.scope_id=? AND c.email=?").bind(scope,email).first();
+ if(!p||p.role!=='ic')return {scope,unclassified:false};
+ if(p.stipend_id&&p.primary_scope){
+  const valid=await db.prepare("SELECT 1 FROM calendar_profiles WHERE scope_id=? AND email=? AND role='ic' AND stipend_id=?").bind(p.primary_scope,email,p.stipend_id).first();
+  return {scope:valid?p.primary_scope:scope,unclassified:!valid};
+ }
+ const n=await db.prepare("SELECT COUNT(*) n FROM calendar_profiles c JOIN scopes s ON s.id=c.scope_id WHERE c.email=? AND c.role='ic' AND s.semester=? AND s.open=1").bind(email,p.semester).first();
+ return {scope,unclassified:n.n>1};
+}
 export const dayKey=(now=Date.now())=>new Date(now-10800000).toISOString().slice(0,10);
 function date(d){if(typeof d!=='string'||!/^20\d{2}-\d{2}-\d{2}$/.test(d))err(400,'Data inválida.');const t=new Date(d+'T12:00:00Z');if(!Number.isFinite(+t)||t.toISOString().slice(0,10)!==d)err(400,'Data inválida.');return t}
 const shift=(d,n)=>new Date(+date(d)+n*86400000).toISOString().slice(0,10);
@@ -40,6 +50,23 @@ const memberSql="(EXISTS(SELECT 1 FROM memberships m JOIN scopes s ON s.id=m.sco
 export async function calendarRoute(r,env,u,body,json,enrollmentAllows){
  if(!v2(env)||env.TEMPO_AGENDA_ENABLED!=='true')err(404,'Calendário indisponível.');
  const db=env.DB,url=new URL(r.url),p=url.pathname,m=r.method;
+ if(p==='/api/calendar/stipends'&&m==='GET'){
+  admin(u);return json({stipends:await rows(db.prepare("SELECT b.*,a.name,s.project FROM calendar_stipends b JOIN accounts a ON a.email=b.email LEFT JOIN scopes s ON s.id=b.primary_scope ORDER BY b.semester DESC,a.name")),profiles:await rows(db.prepare("SELECT c.email,c.scope_id,s.project,s.semester,c.stipend_id FROM calendar_profiles c JOIN scopes s ON s.id=c.scope_id WHERE c.role='ic' AND s.open=1 ORDER BY c.email,s.project"))});
+ }
+ if(p==='/api/calendar/stipends'&&m==='PUT'){
+  admin(u);const b=await body(r),email=String(b.email||'').trim().toLowerCase(),label=String(b.label||'').trim(),primary=String(b.primary||''),ids=[...new Set(Array.isArray(b.scopes)?b.scopes:[])];
+  if(b.remove===true){const old=await db.prepare('SELECT id FROM calendar_stipends WHERE id=?').bind(b.id).first();if(!old)err(404,'Bolsa indisponível.');await db.batch([db.prepare('UPDATE calendar_profiles SET stipend_id=NULL WHERE stipend_id=?').bind(b.id),db.prepare("INSERT INTO calendar_audit(actor,operation,object_id) VALUES(?,?,?)").bind(u.email,'stipend_unlink',b.id)]);return json({ok:true});}
+  if(!label||label.length>100||ids.length<1||ids.length>20||!ids.includes(primary)||ids.some(x=>typeof x!=='string'||x.length>80))err(400,'Selecione os projetos da bolsa e o planejamento principal.');
+  const profiles=await rows(db.prepare("SELECT c.scope_id,c.stipend_id,s.semester,p.slots,p.active_slots FROM calendar_profiles c JOIN scopes s ON s.id=c.scope_id LEFT JOIN plans p ON p.scope_id=c.scope_id AND p.email=c.email WHERE c.email=? AND c.role='ic' AND s.open=1").bind(email));
+  const selected=profiles.filter(x=>ids.includes(x.scope_id));if(selected.length!==ids.length||selected.some(x=>x.semester!==selected[0].semester))err(400,'Vínculos IC do mesmo semestre são necessários.');
+  const existing=await db.prepare("SELECT * FROM calendar_stipends WHERE email=? AND semester=? AND label=?").bind(email,selected[0].semester,label).first();
+  if(existing&&existing.primary_scope!==primary)err(409,'A alteração do planejamento principal exige reconciliação dos registros.');
+  if(selected.some(x=>x.stipend_id&&x.stipend_id!==existing?.id))err(409,'Já existe outra bolsa associada ao vínculo.');
+  if(selected.some(x=>x.scope_id!==primary&&(Object.keys(JSON.parse(x.slots||'{}')).length||Object.keys(JSON.parse(x.active_slots||'{}')).length)))err(409,'Há horários em projetos secundários. Reconcilie os registros antes de associar a bolsa.');
+  const id=existing?.id||crypto.randomUUID();
+  await db.batch([db.prepare("INSERT INTO calendar_stipends(id,email,semester,label,primary_scope) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING").bind(id,email,selected[0].semester,label,primary),...ids.map(x=>db.prepare("UPDATE calendar_profiles SET stipend_id=? WHERE scope_id=? AND email=? AND role='ic'").bind(id,x,email)),db.prepare("INSERT INTO calendar_audit(actor,operation,object_id) VALUES(?,?,?)").bind(u.email,'stipend_link',id)]);
+  return json({ok:true});
+ }
  if(p==='/api/calendar/delegates'&&m==='GET'){
   admin(u);return json({grants:await rows(db.prepare('SELECT d.email,a.name,d.capability,d.object_id FROM calendar_delegates d JOIN accounts a ON a.email=d.email ORDER BY a.name,d.capability,d.object_id'))});
  }
@@ -100,8 +127,8 @@ export async function calendarRoute(r,env,u,body,json,enrollmentAllows){
   const b=await body(r);if(b.remove!==true)err(400,'Operação inválida.');const x=await db.prepare('DELETE FROM room_attendance WHERE id=? AND (email=? OR ?=1) RETURNING id').bind(b.id,u.email,+u.admin).first();if(!x)err(404,'Registro não encontrado.');await audit(db,u,'attendance_remove',x.id);return json({ok:true});
  }
  if(p==='/api/calendar/overview'&&m==='GET'){
-  const own=await rows(db.prepare("SELECT s.id,s.project,s.semester,s.open,c.role,p.status,p.slots,p.active_slots FROM memberships m JOIN scopes s ON s.id=m.scope_id LEFT JOIN calendar_profiles c ON c.scope_id=m.scope_id AND c.email=m.email LEFT JOIN plans p ON p.scope_id=m.scope_id AND p.email=m.email WHERE m.email=? AND s.open=1 ORDER BY s.project").bind(u.email));
-  const data={own:own.map(x=>({id:x.id,project:x.project,semester:x.semester,role:x.role,min_slots:minimum(x.role),status:x.status,slots:Object.keys(JSON.parse(x.slots||'{}')).length,active:Object.keys(JSON.parse(x.active_slots||'{}')).length}))};
+  const own=await rows(db.prepare("SELECT s.id,s.project,s.semester,s.open,c.role,p.status,p.slots,p.active_slots,b.primary_scope,b.label stipend_label FROM memberships m JOIN scopes s ON s.id=m.scope_id LEFT JOIN calendar_profiles c ON c.scope_id=m.scope_id AND c.email=m.email LEFT JOIN calendar_stipends b ON b.id=c.stipend_id LEFT JOIN plans p ON p.scope_id=m.scope_id AND p.email=m.email WHERE m.email=? AND s.open=1 AND (b.primary_scope IS NULL OR b.primary_scope=s.id) ORDER BY s.project").bind(u.email));
+  const data={own:own.map(x=>({id:x.id,project:x.project,semester:x.semester,role:x.role,stipend_label:x.stipend_label,min_slots:minimum(x.role),status:x.status,slots:Object.keys(JSON.parse(x.slots||'{}')).length,active:Object.keys(JSON.parse(x.active_slots||'{}')).length}))};
   if(u.admin){
    const pending=await rows(db.prepare("SELECT s.id,s.project,COUNT(*) n FROM plans p JOIN memberships m ON m.scope_id=p.scope_id AND m.email=p.email JOIN scopes s ON s.id=p.scope_id WHERE s.open=1 AND p.status='submitted' GROUP BY s.id,s.project"));
    const unclassified=await rows(db.prepare("SELECT s.id,s.project,a.name,a.email FROM memberships m JOIN scopes s ON s.id=m.scope_id JOIN accounts a ON a.email=m.email LEFT JOIN calendar_profiles c ON c.scope_id=m.scope_id AND c.email=m.email WHERE s.open=1 AND c.role IS NULL"));
