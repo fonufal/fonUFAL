@@ -130,7 +130,7 @@ def run(browser, width, height, admin):
         page.screenshot(path=str(EVIDENCE/(prefix+"-team.png")),full_page=True)
         tab("group-admin","Acessos")
         tab("admin","Administração")
-    tab("profile","Meu perfil")
+    tab("profile","Perfil")
     print(f"PASS {browser.browser_type.name} {width}x{height} {'coordenação' if admin else 'bolsista'}",flush=True)
     ctx.close()
 

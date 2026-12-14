@@ -47,7 +47,7 @@ export async function calendarRoute(r,env,u,body,json,enrollmentAllows){
   const overrides=(await rows(db.prepare("SELECT a.email,a.name,o.day,o.slots FROM room_overrides o JOIN accounts a ON a.email=o.email WHERE o.day BETWEEN ? AND ? AND "+memberSql).bind(start,end))).filter(x=>enrollmentAllows(x.email,env));
   const ownWeekly=await db.prepare('SELECT slots FROM room_weekly WHERE email=?').bind(u.email).first();
   const ownOverrides=await rows(db.prepare('SELECT day,slots FROM room_overrides WHERE email=? AND day BETWEEN ? AND ?').bind(u.email,start,end));
-  return json({start,today,days:occupancy(plans,weekly,overrides,start),ownWeekly:JSON.parse(ownWeekly?.slots||'{}'),ownOverrides:ownOverrides.map(x=>({day:x.day,slots:JSON.parse(x.slots)})),hasProject:plans.some(x=>x.email===u.email),pastEstimate:start<today});
+  const ownDays=occupancy(plans.filter(x=>x.email===u.email),weekly.filter(x=>x.email===u.email),overrides.filter(x=>x.email===u.email),start);const days=occupancy(plans,weekly,overrides,start).map((d,i)=>({...d,ownSlots:Object.fromEntries(ownDays[i].people.flatMap(p=>p.ranges.flatMap(r=>Array.from({length:r.end-r.start},(_,n)=>[String(r.start+n),'p']))))}));return json({start,today,days,ownWeekly:JSON.parse(ownWeekly?.slots||'{}'),ownOverrides:ownOverrides.map(x=>({day:x.day,slots:JSON.parse(x.slots)})),hasProject:plans.some(x=>x.email===u.email),pastEstimate:start<today});
  }
  if(p==='/api/calendar/room-weekly'&&m==='PUT'){
   if(await db.prepare('SELECT 1 FROM memberships m JOIN scopes s ON s.id=m.scope_id WHERE m.email=? AND s.open=1 LIMIT 1').bind(u.email).first())err(409,'Use Minha semana para os horários recorrentes.');
