@@ -97,6 +97,13 @@ def run(browser, width, height, admin, role=None):
     def tab(name,heading):
         b=page.locator(f'[data-tab="{name}"]')
         if b.is_visible(): b.click()
+        elif v2:
+            if name=="profile": page.locator("#account-action").click()
+            else:
+                parent={"archive":"meetings","availability":"room","attendance":"room","history":"week","admin":"team","group-admin":"team"}.get(name)
+                assert parent, name
+                page.locator(f'#nav [data-tab="{parent}"]').click()
+                page.locator(f'[data-tab="{name}"]').click()
         else: page.locator("#nav-more").select_option(name)
         page.locator("h1").filter(has_text=heading).wait_for()
         fits(name)
@@ -169,12 +176,12 @@ def run(browser, width, height, admin, role=None):
         page.screenshot(path=str(EVIDENCE/(prefix+"-matrix.png")),full_page=True)
         page.locator("[data-room-view=day]").click()
         page.locator("#room-day-form").wait_for(state="attached")
-        page.locator("summary").filter(has_text="Alterar minha presença").click()
+        page.locator("summary").filter(has_text="Alterar horários deste dia").click()
         page.locator("#day-empty").click()
         page.wait_for_function("document.getElementById('day-empty') !== null")
         assert any(x[0]=="calendar/room-day" and x[1]["slots"]=={} for x in state["posts"])
         if not scoped_role or admin:
-            page.locator("summary").filter(has_text="Meus horários presenciais").click()
+            page.locator("summary").filter(has_text="Horários habituais").click()
             page.locator("#room-week-form button").click()
             assert page.locator("#weekly-ranges button").count()==1
             page.locator("#weekly-save").click()
@@ -188,8 +195,8 @@ def run(browser, width, height, admin, role=None):
         tab("week","Minha semana")
         if v2:
             assert (page.locator("#metric small").count()==1)==(role=="ic")
-            assert ("Publicar" in page.locator("#submit").inner_text())==(role!="ic")
-            page.locator(".period-entry summary").click()
+            assert ("Confirmar" in page.locator("#submit").inner_text())==(role!="ic")
+            if not page.locator(".period-entry").evaluate("e=>e.open"): page.locator(".period-entry summary").click()
             page.locator("#period-entry button").click()
         page.locator("#mobile-day").select_option("6")
         visible=page.locator("#editgrid .slot:visible")
