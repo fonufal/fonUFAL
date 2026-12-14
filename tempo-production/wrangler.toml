@@ -1,0 +1,14 @@
+name = "tempo-fonufal"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+run_worker_first = true
+[[d1_databases]]
+binding = "DB"
+database_name = "tempo-fonufal"
+database_id = "REPLACE_WITH_PROVISIONED_D1_ID"
+migrations_dir = "migrations"
+[vars]
+APP_ORIGIN = "REPLACE_WITH_HTTPS_WORKER_ORIGIN"
