@@ -1,0 +1,65 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {meetingInput,presentationInput,googleEvent,agendaRoute,syncAgenda} from './agenda.mjs';
+import {interval,groupRoute} from './group.mjs';
+const now=Date.parse('2026-01-01T00:00:00Z');
+const t={title:'Teste',abstract:'<script>teste</script>',kind:'Resultados',duration:30,public:true,material:'https://example.org/a'};
+test('Terça-feira, capacidade e datas',()=>{
+ assert.equal(meetingInput({day:'2030-02-05',start:'14:00',end:'16:00',capacity:120},now).starts,'2030-02-05T17:00:00.000Z');
+ for(const bad of [{day:'2030-02-06',start:'14:00',end:'16:00',capacity:120},{day:'2030-02-05',start:'14:00',end:'15:00',capacity:120},{day:'2030-02-31',start:'14:00',end:'16:00',capacity:120}])assert.throws(()=>meetingInput(bad,now),{status:400});
+});
+test('Consentimento explícito, conteúdo e duração',()=>{
+ assert.equal(presentationInput(t).title,'Teste');
+ for(const bad of [{...t,public:false},{...t,material:'javascript:alert(1)'},{...t,duration:25},{...t,abstract:''}])assert.throws(()=>presentationInput(bad),{status:400});
+});
+test('Evento Google segue prefixo público do site e não envia e-mail pessoal',()=>{
+ const e=googleEvent({id:'x',revision:3,starts_at:'2030-02-05T17:00:00.000Z',ends_at:'2030-02-05T19:00:00.000Z'},[{...t,presenter:'Pessoa A',email:'secret@example.org'}],'https://meet.google.com/abc-defg-hij');
+ assert.equal(e.summary,'fonUFAL: Teste');assert.equal(e.attendees[0].email,'fonufal@fale.ufal.br');assert.ok(e.description.includes('&lt;script&gt;'));assert.ok(!JSON.stringify(e).includes('secret@example.org'));assert.equal(e.extendedProperties.private.tempoRevision,'3');
+});
+test('Intervalos de reservas',()=>{
+ assert.deepEqual(interval('2030-02-05T14:00','2030-02-05T15:00',now),['2030-02-05T17:00:00.000Z','2030-02-05T18:00:00.000Z']);
+ assert.throws(()=>interval('2030-02-30T14:00','2030-03-01T15:00',now),{status:400});
+ assert.throws(()=>interval('2030-02-05T15:00','2030-02-05T14:00',now),{status:400});
+});
+function db(){
+ const sql=new DatabaseSync(':memory:');
+ for(const name of ['0001_initial.sql','0004_agenda.sql','0005_group.sql'])sql.exec(readFileSync(new URL('./migrations/'+name,import.meta.url),'utf8'));
+ const wrap=(q,args=[])=>({bind:(...a)=>wrap(q,a),first:async()=>sql.prepare(q).get(...args)||null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args)});
+ sql.exec("INSERT INTO accounts(email,name) VALUES ('a@example.org','Pessoa A'),('b@example.org','Pessoa B'),('c@example.org','Coordenação')");
+ return {sql,prepare:q=>wrap(q),batch:async a=>{for(const x of a)await x.run()}};
+}
+const u={email:'a@example.org',name:'Pessoa A',admin:false},v={email:'b@example.org',name:'Pessoa B',admin:false},admin={email:'c@example.org',name:'Coordenação',admin:true};
+const json=x=>x,body=r=>r.json(),enrollment=()=>true;
+const req=(path,method='GET',data)=>new Request('https://example.org/api/'+path,{method,body:data?JSON.stringify(data):undefined});
+test('Rotas agenda: autorização, lotação, edição, cancelamento e isolamento de autoria',async()=>{
+ const d=db(),env={DB:d,TEMPO_AGENDA_ENABLED:'true'},call=(path,method,user,b)=>agendaRoute(req(path,method,b),env,user,body,json);
+ await assert.rejects(call('agenda/meetings','POST',u,{day:'2030-02-05',start:'14:00',end:'15:00',capacity:45}),{status:403});
+ const {id}=await call('agenda/meetings','POST',admin,{day:'2030-02-05',start:'14:00',end:'15:00',capacity:45});
+ await call('agenda/presentation','PUT',u,{...t,id});
+ await assert.rejects(call('agenda/presentation','PUT',v,{...t,id}),{status:409});
+ await call('agenda/presentation','PUT',v,{...t,id,duration:15});
+ const a=await call('agenda','GET',u),b=await call('agenda','GET',v);
+ assert.equal(a.talks.length,2);assert.equal(a.talks.filter(x=>x.mine).length,1);assert.equal(b.talks.find(x=>x.mine).presenter,'Pessoa B');assert.ok(!JSON.stringify(a).includes('a@example.org'));
+ await call('agenda/presentation','PUT',u,{...t,id,title:'Revisado'});
+ await call('agenda/state','PUT',admin,{id,state:'closed'});
+ await assert.rejects(call('agenda/presentation','PUT',v,{...t,id,remove:true}),{status:409});
+ await call('agenda/state','PUT',admin,{id,state:'cancelled'});
+ assert.equal((await call('agenda','GET',u)).meetings[0].state,'cancelled');
+});
+test('Reservas sem colisão; orientações só em horários oferecidos e pauta privada',async()=>{
+ const d=db(),env={DB:d,TEMPO_AGENDA_ENABLED:'true'},call=(path,method,user,b)=>groupRoute(req(path,method,b),env,user,body,json,enrollment);
+ await call('group/resource','POST',admin,{name:'Equipamento A',kind:'equipment'});
+ await call('group/resource','POST',admin,{name:'Orientação A',kind:'orientation'});
+ const {resources}=await call('group','GET',admin),eq=resources.find(x=>x.kind==='equipment').id,or=resources.find(x=>x.kind==='orientation').id;
+ const a={title:'Reserva',start:'2030-02-05T14:00',end:'2030-02-05T15:00',kind:'booking',resource:eq};
+ await call('group/activity','POST',u,a);await assert.rejects(call('group/activity','POST',v,a),{status:409});
+ const o={...a,kind:'orientation',resource:or,title:'Pauta privada',description:'Texto privado'};
+ await assert.rejects(call('group/activity','POST',u,o),{status:409});
+ await call('group/availability','POST',admin,{resource:or,start:a.start,end:a.end});
+ await call('group/activity','POST',u,o);
+ const list=await call('group','GET',v);assert.ok(list.activities.some(x=>x.title==='Horário ocupado'));assert.ok(!JSON.stringify(list).includes('Texto privado'));
+ const own=await call('group','GET',u);assert.ok(own.activities.some(x=>x.description==='Texto privado'));
+});
+test('Sincronização desligada não chama Google',async()=>{await syncAgenda({TEMPO_AGENDA_ENABLED:'true',TEMPO_CALENDAR_MODE:'off'});});
