@@ -1,9 +1,9 @@
 # Calendário fonUFAL — protocolo de implantação e homologação v2
 
-Estado: NÃO LIBERADO PARA PRODUÇÃO. Desenvolvimento congelado para correções e homologação. Código funcional de referência: be2d1600495d538ea10368a1548c317955a56cf3. A aprovação de backend não autoriza implantação definitiva.
+Estado: LIBERADO PARA HOMOLOGAÇÃO ISOLADA; NÃO LIBERADO PARA PRODUÇÃO. Aprovação inicial do coordenador em 14/12/2026. Código funcional congelado: 842b6a4041dae5ad4614c3a613213a712407ca35. A aprovação inicial não equivale a autorização de abertura nem de publicação real.
 
 ## Gate 1 — código e interface
-- Consultar GitHub Actions 49339550597 (e 49338583083 para a revisão anterior). Exigir conclusão success na revisão de código efetivamente implantada.
+- GitHub Actions 49340702620 concluído com success: 33 testes backend, 42 cenários mobile, 4 desktop. Artefato 16783486625: 236 PNGs e accessibility.json (90 varreduras, 0 violações automáticas, 20 color-contrast incomplete). As fontes Newsreader e Inter carregaram nos 90 ensaios; JetBrains Mono em 85. Inspeção visual de amostras finais e cálculo de contraste das principais combinações CSS aprovados (mínimo 4,72:1 nas combinações medidas). Os itens incomplete não identificam os nós no JSON; verificar estados e contraste no navegador implantado. Revisão de documentação posterior não altera o código congelado.
 - Arquivar logs, capturas desktop/mobile, accessibility.json. Inspecionar telas efetivas, não apenas ausência de overflow. Corrigir falhas antes de publicar.
 - Verificar todas as violações axe e itens incomplete manualmente. Validar WCAG 2.2 AA por teclado, ampliação, leitores de tela, contraste, erros, foco, toque e teclado virtual. Testes automatizados não certificam WCAG.
 - Conferir Newsreader, Inter, JetBrains Mono em rede real, português brasileiro, fuso America/Maceio, 24h. Revisar títulos e mensagens; sem textos promocionais. Testar 320/390/430/1280 px e Mac/iPhone/Android quando disponíveis.
