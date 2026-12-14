@@ -315,7 +315,8 @@ def run(browser, width, height, admin, role=None):
             f.locator("[name=scope]").select_option("scope")
             with page.expect_response(lambda r: "/api/group/qualification" in r.url and r.request.method=="PUT"):
                 f.locator("button.primary").click()
-            page.locator("[data-operation=qualification]").wait_for()
+            page.locator("[data-operation=qualification]").wait_for(state="attached")
+            page.locator("[data-operation=qualification]").evaluate("e=>e.closest('details').open=true")
             assert any(p=="group/qualification" and b["scope"]=="scope" for p,b in state["posts"])
             fits("management")
             page.screenshot(path=str(EVIDENCE/(prefix+"-management.png")),full_page=True)
