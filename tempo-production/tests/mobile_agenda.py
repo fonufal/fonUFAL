@@ -108,6 +108,7 @@ def run(browser, width, height, admin, role=None):
                 "calendar/overview":{"own":[{"id":"scope","project":"Projeto fictício","semester":"2027.1","role":role,"min_slots":40 if role=="ic" else 0,"status":"approved","slots":40,"active":40}] if scoped_role and not admin else [],"admin":{"pending":[{"id":"scope","project":"Projeto","n":2}],"unclassified":[],"sync":"off"} if admin else None},
                 "calendar/room":{"start":monday.isoformat(),"today":today.isoformat(),"days":room_days,"ownWeekly":state["weekly"],"ownOverrides":[{"day":k,"slots":v} for k,v in state["overrides"].items()],"hasProject":scoped_role and not admin},
                 "calendar/attendance":{"day":today.isoformat(),"records":state["attendance"]},
+                "loans/summary":{"pending":len(state.get("loans",[])),"records":state.get("loans",[])[:3],"manage":admin},
                 "loans":{"catalog":[{"id":"test-item","category":"Áudio","name":"Tascam DR-40 (teste)","unit":"LF-TESTE","enabled":1,"note":""}],"records":state.get("loans",[]),"terms":{"version":"2026-12-v1","body":"Termo fictício"},"manage":admin,"today":today.isoformat()},
                 "calendar/report":{"semester":"2026.2","group":admin,"project":None,"talks":[],"activities":[],"planning":[],"attendance":[],"counts":{"presentations":0,"activities":0,"attendanceMinutes":0}}
             }.get(path,{"error":"unknown"})
@@ -137,15 +138,22 @@ def run(browser, width, height, admin, role=None):
         assert all(nav[i]["b"]<=nav[i+1]["t"]+1 or nav[i]["r"]<=nav[i+1]["l"]+1 for i in range(len(nav)-1)),(name,width,nav)
         assert all(x["l"]>=-1 and x["r"]<=width+1 for x in nav),(name,width,nav)
     def tab(name,heading):
-        b=page.locator(f'[data-tab="{name}"]')
+        b=page.locator(f'#nav [data-tab="{name}"], #subnav [data-tab="{name}"]').first
         if b.is_visible(): b.click()
+        elif v2 and page.locator("#mobile-more").is_visible() and page.locator(f'#mobile-menu [data-tab="{name}"]').count():
+            page.locator("#mobile-more").click()
+            page.locator(f'#mobile-menu [data-tab="{name}"]').click()
         elif v2:
             if name=="profile": page.locator("#account-action").click()
             else:
                 parent={"report":"meetings","archive":"meetings","availability":"room","attendance":"room","history":"week","admin":"team","group-admin":"team","loan-admin":"team"}.get(name)
                 assert parent, name
-                page.locator(f'#nav [data-tab="{parent}"]').click()
-                page.locator(f'[data-tab="{name}"]').click()
+                pb=page.locator(f'#nav [data-tab="{parent}"]')
+                if not pb.is_visible() and page.locator("#mobile-more").is_visible():
+                    page.locator("#mobile-more").click()
+                    page.locator(f'#mobile-menu [data-tab="{parent}"]').click()
+                else: pb.click()
+                page.locator(f'#subnav [data-tab="{name}"]').click()
         else: page.locator("#nav-more").select_option(name)
         page.locator("h1").filter(has_text=heading).wait_for()
         if name=="room" and v2: page.locator(".room-days").wait_for()
@@ -160,6 +168,7 @@ def run(browser, width, height, admin, role=None):
         assert page.locator("#nav").get_attribute("aria-label")
         assert page.locator("h1").count()==1
     assert page.locator(".month-grid [data-date]").count()>=28
+    if v2: page.locator("#full-calendar > summary").click()
     page.locator("#month-next").click()
     fits("month-next")
     page.locator("#month-prev").click()
@@ -168,7 +177,9 @@ def run(browser, width, height, admin, role=None):
     assert page.locator(".month-grid [aria-pressed=true]").count()==1
     page.locator("#clear-day").click()
     assert page.locator(".month-grid [aria-pressed=true]").count()==0
-    if v2: assert page.locator(".dashboard-top").count()==1
+    if v2:
+        assert page.locator(".dashboard-top").count()==1
+        page.locator("#full-calendar > summary").click()
     prefix=f"{browser.browser_type.name}-{width}-{role or ('admin' if admin else 'member')}"
     page.screenshot(path=str(EVIDENCE/(prefix+"-agenda.png")),full_page=True)
     if v2 and width in (390,1280):
@@ -214,7 +225,7 @@ def run(browser, width, height, admin, role=None):
         page.locator(".room-matrix").wait_for()
         fits("room-week-desktop")
         page.screenshot(path=str(EVIDENCE/(prefix+"-matrix.png")),full_page=True)
-        if admin: tab("team","Equipe");page.screenshot(path=str(EVIDENCE/(prefix+"-team.png")),full_page=True)
+        if admin: tab("team","Gestão" if v2 else "Equipe");page.screenshot(path=str(EVIDENCE/(prefix+"-team.png")),full_page=True)
         tab("report","Relatório semestral")
         page.locator("#report-csv").wait_for()
         fits("report-desktop")
@@ -325,7 +336,7 @@ def run(browser, width, height, admin, role=None):
         fits("week")
         tab("history","Histórico")
     elif admin:
-        tab("team","Equipe")
+        tab("team","Gestão" if v2 else "Equipe")
         name=page.get_by_text(team[0]["name"],exact=False).first
         assert name.is_visible()
         assert page.locator('[data-review][data-action="approve"]').is_visible()

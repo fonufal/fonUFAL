@@ -72,3 +72,14 @@ test('Empréstimos: cancelamento pelo titular, recusa motivada e ausência de ac
  await call(manager,'/status','PUT',{id:y.id,status:'rejected',note:'Item em manutenção'});
  assert.equal((await call(b)).records[0].status,'rejected');
 });
+
+test('Resumo da Agenda: somente pedidos próprios, sem e-mails, justificativas ou termos de terceiros',async()=>{
+ const {call,request}=setup();
+ await call(a,'','POST',request);await call(b,'','POST',{...request,kind:'book',title:'Livro reservado de outra pessoa',reason:''});
+ const own=await call(a,'/summary'),all=await call(manager,'/summary');
+ assert.equal(own.pending,1);assert.equal(all.pending,2);
+ assert.ok(!JSON.stringify(own).includes('Livro reservado'));assert.ok(!JSON.stringify(own).includes('@'));
+ assert.equal(own.records[0].reason,undefined);assert.equal(own.records[0].borrower_name,undefined);
+ assert.ok(all.records.some(x=>x.borrower_name==='Pessoa B'));
+ await assert.rejects(call(outsider,'/summary'),{status:403});
+});
