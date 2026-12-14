@@ -24,12 +24,18 @@ slots={"0-"+str(t):"p" for t in range(14,44)}
 slots.update({"1-"+str(t):"r" for t in range(14,24)})
 plan={"slots":slots,"active_slots":slots,"status":"approved","version":1,"note":"","updated":"2026-12-14 10:00:00"}
 team=[{"name":"Nome de bolsista fictício com nome completo muito longo","email":"test@example.org","slots":slots,"active_slots":slots,"status":"submitted","version":2}]
-def run(browser, width, height, admin):
+def run(browser, width, height, admin, role=None):
+    v2=role is not None
+    scoped_role=role not in ("researcher", "collaborator", None) or (role is None and not admin)
+    test_scope={**scope,"role":role,"min_slots":40 if role=="ic" else 0}
+    today=datetime.now(timezone(timedelta(hours=-3))).date()
+    monday=today-timedelta(days=today.weekday())
+    room_days=[{"day":(monday+timedelta(days=i)).isoformat(),"people":[{"name":"Pesquisadora de teste","ranges":[{"start":16,"end":24}]},{"name":"Integrante com nome longo para validar a lista presencial","ranges":[{"start":18,"end":22}]}],"counts":[(int(16<=j<24)+int(18<=j<22)) for j in range(48)],"ownSlots":{"16":"p","17":"p"}} for i in range(7)]
     ctx=browser.new_context(viewport={"width":width,"height":height},has_touch=True,is_mobile=True,device_scale_factor=1)
     page=ctx.new_page()
     errors=[]
     page.on("pageerror", lambda e: errors.append(str(e)))
-    state={"talks":[dict(talk)],"plan":dict(plan),"posts":[]}
+    state={"talks":[dict(talk)],"plan":dict(plan),"posts":[],"attendance":[],"weekly":{},"overrides":{}}
     def api(route):
         path=route.request.url.split("/api/")[1].split("?")[0]
         method=route.request.method
@@ -40,22 +46,28 @@ def run(browser, width, height, admin):
                 state["talks"].append({"meeting_id":"m","title":b["title"],"abstract":b["abstract"],"presenter":"Pessoa Teste","kind":b["kind"],"duration":b["duration"],"material":b["material"],"mine":1})
             if path=="plan":
                 state["plan"]={**state["plan"],"slots":b["slots"],"status":b["status"],"version":2}
+            if path=="calendar/room-weekly": state["weekly"]=b["slots"]
+            if path=="calendar/room-day": state["overrides"][b["day"]]=b.get("slots",{})
+            if path=="calendar/attendance" and method=="POST": state["attendance"].append({"id":"a","start_min":b["start"],"end_min":b["end"],"mine":1,"name":"Pessoa Teste"})
             value={"ok":True}
         else:
             value={
-                "me":{"user":{"name":"Pessoa Teste","email":"test@example.org","admin":admin},"scopes":[scope],"agenda":True},
+                "me":{"user":{"name":"Pessoa Teste","email":"test@example.org","admin":admin},"scopes":[test_scope] if (not v2 or scoped_role or admin) else [],"agenda":True,"calendarV2":v2},
                 "agenda":{"meetings":[past,meeting],"talks":state["talks"],"meet":"https://meet.google.com/abc-defg-hij"},
                 "group":{"activities":[],"resources":[{"id":"e","name":"Equipamento fictício","kind":"equipment"},{"id":"o","name":"Orientador fictício","kind":"orientation"}],"availability":[],"minutes":[],"members":[]},
                 "group/availability-map":{"total":5,"slots":{"0-14":4}},
                 "plan":{"plan":state["plan"],"history":[]},
                 "admin/team":{"team":team},
-                "admin/history":{"history":[]}
+                "admin/history":{"history":[]},
+                "calendar/overview":{"own":[{"id":"scope","project":"Projeto fictício","semester":"2027.1","role":role,"min_slots":40 if role=="ic" else 0,"status":"approved","slots":40,"active":40}] if scoped_role and not admin else [],"admin":{"pending":[{"id":"scope","project":"Projeto","n":2}],"unclassified":[],"sync":"off"} if admin else None},
+                "calendar/room":{"start":monday.isoformat(),"today":today.isoformat(),"days":room_days,"ownWeekly":state["weekly"],"ownOverrides":[{"day":k,"slots":v} for k,v in state["overrides"].items()],"hasProject":scoped_role and not admin},
+                "calendar/attendance":{"day":today.isoformat(),"records":state["attendance"]}
             }.get(path,{"error":"unknown"})
         route.fulfill(status=200,content_type="application/json",body=json.dumps(value))
     page.route("**/api/**",api)
     page.route("https://fonts.googleapis.com/**",lambda r:r.fulfill(status=200,content_type="text/css",body=""))
     page.goto(url,wait_until="networkidle")
-    page.locator("h1").filter(has_text="Agenda").wait_for()
+    page.locator("h1").filter(has_text="Coordenação" if v2 and admin else "Agenda").wait_for()
     def fits(name):
         size=page.evaluate("({view:document.documentElement.clientWidth,doc:document.documentElement.scrollWidth})")
         assert size["doc"]<=size["view"]+1,(name,width,size)
@@ -79,7 +91,8 @@ def run(browser, width, height, admin):
     assert page.locator(".month-grid [aria-pressed=true]").count()==1
     page.locator("#clear-day").click()
     assert page.locator(".month-grid [aria-pressed=true]").count()==0
-    prefix=f"{browser.browser_type.name}-{width}-{'admin' if admin else 'member'}"
+    if v2: assert page.locator(".dashboard-top").count()==1
+    prefix=f"{browser.browser_type.name}-{width}-{role or ('admin' if admin else 'member')}"
     page.screenshot(path=str(EVIDENCE/(prefix+"-agenda.png")),full_page=True)
     page.locator("[data-choose]").first.click()
     page.locator("#talk-form").wait_for()
@@ -94,8 +107,38 @@ def run(browser, width, height, admin):
     tab("activities","Atividades")
     tab("archive","Acervo")
     tab("availability","Disponibilidade")
-    if not admin:
+    if v2:
+        tab("room","Ocupação presencial")
+        assert page.locator(".room-roster").get_by_text("Pesquisadora de teste").is_visible()
+        page.screenshot(path=str(EVIDENCE/(prefix+"-room.png")),full_page=True)
+        page.locator("[data-room-view=week]").click()
+        page.locator(".room-matrix").wait_for()
+        fits("room-week")
+        page.screenshot(path=str(EVIDENCE/(prefix+"-matrix.png")),full_page=True)
+        page.locator("[data-room-view=day]").click()
+        page.locator("#room-day-form").wait_for(state="attached")
+        page.locator("summary").filter(has_text="Alterar minha presença").click()
+        page.locator("#day-empty").click()
+        page.wait_for_function("document.getElementById('day-empty') !== null")
+        assert any(x[0]=="calendar/room-day" and x[1]["slots"]=={} for x in state["posts"])
+        if not scoped_role or admin:
+            page.locator("summary").filter(has_text="Meus horários presenciais").click()
+            page.locator("#room-week-form button").click()
+            assert page.locator("#weekly-ranges button").count()==1
+            page.locator("#weekly-save").click()
+            page.wait_for_function("document.getElementById('weekly-save') !== null")
+            assert any(x[0]=="calendar/room-weekly" for x in state["posts"])
+        page.locator("#attendance-open").click()
+        page.locator("#attendance-form").wait_for()
+        fits("attendance")
+        page.screenshot(path=str(EVIDENCE/(prefix+"-attendance.png")),full_page=True)
+    if not admin and (not v2 or scoped_role):
         tab("week","Minha semana")
+        if v2:
+            assert (page.locator("#metric small").count()==1)==(role=="ic")
+            assert ("Publicar" in page.locator("#submit").inner_text())==(role!="ic")
+            page.locator(".period-entry summary").click()
+            page.locator("#period-entry button").click()
         page.locator("#mobile-day").select_option("6")
         visible=page.locator("#editgrid .slot:visible")
         assert visible.count()==30,visible.count()
@@ -120,7 +163,7 @@ def run(browser, width, height, admin):
         assert page.locator("#editgrid .slot:visible").count()==210
         fits("week")
         tab("history","Histórico")
-    else:
+    elif admin:
         tab("team","Equipe")
         name=page.get_by_text(team[0]["name"],exact=False).first
         assert name.is_visible()
@@ -131,7 +174,7 @@ def run(browser, width, height, admin):
         tab("group-admin","Acessos")
         tab("admin","Administração")
     tab("profile","Perfil")
-    print(f"PASS {browser.browser_type.name} {width}x{height} {'coordenação' if admin else 'bolsista'}",flush=True)
+    print(f"PASS {browser.browser_type.name} {width}x{height} {role or ('coordenação' if admin else 'bolsista')}",flush=True)
     ctx.close()
 
 with sync_playwright() as p:
@@ -140,5 +183,7 @@ with sync_playwright() as p:
         for width,height in ((320,740),(390,844),(430,932)):
             for admin in (False,True):
                 run(browser,width,height,admin)
+            for role in ("ic","postgraduate","researcher","collaborator","admin"):
+                run(browser,width,height,role=="admin",role)
         browser.close()
 server.shutdown()

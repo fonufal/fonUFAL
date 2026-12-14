@@ -69,3 +69,11 @@
 .calendar-v2 .week-screen #main{padding-bottom:150px}
 .calendar-v2 .agenda-card h2{font-size:23px}
 }
+
+.calendar-v2 .room-chart{margin-top:4px}.calendar-v2 .room-roster{border-top:1px solid var(--rule)}
+.calendar-v2 .room-person strong{font-weight:600}.calendar-v2 .room-days button span{text-transform:capitalize}
+.calendar-v2 .room-days button strong{font-variant-numeric:lining-nums tabular-nums}
+.calendar-v2 .dashboard-section .text-action{display:inline-flex;align-items:center}
+.calendar-v2 .dashboard-section h3{font-size:clamp(22px,3vw,28px)}
+.calendar-v2 :is(button,input,select,textarea):focus-visible{outline:2px solid #005e9e;outline-offset:2px}
+@media(max-width:850px){.calendar-v2 .nav button{font-size:12px}.calendar-v2 .week-layout .stack{position:fixed}.calendar-v2 .room-matrix th{overflow-wrap:normal}.calendar-v2 .room-switch button{flex:1}.calendar-v2 .editorial-heading h1{font-size:36px}.calendar-v2 .agenda-filters label{min-width:0}.calendar-v2 .agenda-filters select{min-width:0;width:100%}}
