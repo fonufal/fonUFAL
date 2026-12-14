@@ -6,7 +6,7 @@ const clean=(s,max,min=0)=>{if(typeof s!=='string')err(400,'Campo inválido.');s
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Maceio',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const date=s=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))err(400,'Data inválida.');const d=new Date(s+'T12:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==s)err(400,'Data inválida.');return s};
 export async function loanAccess(env,u){
- if(!v2(env)||env.CALENDAR_LOANS_ENABLED!=='true')return {member:false,manage:false};
+ if(!v2(env)||env.CALENDAR_LOANS_ENABLED!=='true'||!String(env.CALENDAR_LOANS_ADMIN_EMAIL||'').trim())return {member:false,manage:false};
  const manage=u.admin===true&&u.email===String(env.CALENDAR_LOANS_ADMIN_EMAIL||'').trim().toLowerCase();
  const member=manage||!!await env.DB.prepare('SELECT 1 FROM agenda_members WHERE email=?').bind(u.email).first();
  return {member,manage};

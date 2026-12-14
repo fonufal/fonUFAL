@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: '22'
       - run: find tempo-production -name '*.mjs' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
-      - run: node --test tempo-production/agenda.test.mjs tempo-production/worker.test.mjs tempo-production/calendar-v2.test.mjs
+      - run: node --test tempo-production/agenda.test.mjs tempo-production/worker.test.mjs tempo-production/calendar-v2.test.mjs tempo-production/loans.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

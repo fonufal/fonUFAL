@@ -168,3 +168,6 @@
  .calendar-v2 .login{padding:24px;margin:5vh auto}
 }
 @media(max-width:360px){.calendar-v2 .calendar-primary button{font-size:13px}.calendar-v2 .month-grid button{font-size:14px}.calendar-v2 .room-chart-svg text{font-size:19px}.calendar-v2 .brand img{width:91px}.calendar-v2 .brand span{font-size:18px}}
+
+@media(min-width:851px){.calendar-v2 .week-layout .slot{min-height:28px;height:28px}}
+.calendar-v2 .room-figure .room-chart-svg{max-width:100%}

@@ -38,7 +38,7 @@ CREATE TRIGGER loan_no_delete BEFORE DELETE ON loans BEGIN SELECT RAISE(ABORT,'i
 CREATE TRIGGER loan_terms_snapshot BEFORE UPDATE ON loans WHEN OLD.id<>NEW.id OR OLD.borrower<>NEW.borrower OR OLD.borrower_name<>NEW.borrower_name OR OLD.kind<>NEW.kind OR OLD.item_id IS NOT NEW.item_id OR OLD.title<>NEW.title OR OLD.unit<>NEW.unit OR OLD.pickup<>NEW.pickup OR OLD.due<>NEW.due OR OLD.reason<>NEW.reason OR OLD.terms_version<>NEW.terms_version OR OLD.accepted_at<>NEW.accepted_at OR OLD.created_at<>NEW.created_at BEGIN SELECT RAISE(ABORT,'immutable_loan'); END;
 CREATE TRIGGER loan_transition BEFORE UPDATE OF status ON loans WHEN OLD.status<>NEW.status BEGIN
  SELECT CASE WHEN NOT ((OLD.status='requested' AND NEW.status IN('approved','rejected','cancelled')) OR (OLD.status='approved' AND NEW.status IN('collected','cancelled')) OR (OLD.status='collected' AND NEW.status='returned')) THEN RAISE(ABORT,'loan_transition') END;
- SELECT CASE WHEN NEW.kind='equipment' AND NEW.status='approved' AND (NEW.confirmed_unit='' OR NEW.confirmed_unit='Unidade a conferir') THEN RAISE(ABORT,'loan_unverified') END;
+ SELECT CASE WHEN NEW.kind='equipment' AND NEW.status='approved' AND (NEW.confirmed_unit='' OR NEW.confirmed_unit='Unidade a conferir' OR NEW.confirmed_unit IS NOT (SELECT unit FROM loan_items WHERE id=NEW.item_id)) THEN RAISE(ABORT,'loan_unverified') END;
  SELECT CASE WHEN NEW.kind='equipment' AND NEW.status IN('approved','collected') AND NOT EXISTS(SELECT 1 FROM loan_items WHERE id=NEW.item_id AND enabled=1) THEN RAISE(ABORT,'loan_disabled') END;
  SELECT CASE WHEN NEW.kind='equipment' AND NEW.status IN('approved','collected') AND EXISTS(
   SELECT 1 FROM loans l WHERE l.id<>NEW.id AND l.item_id=NEW.item_id AND l.status IN('approved','collected') AND
