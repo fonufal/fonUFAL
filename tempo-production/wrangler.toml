@@ -18,3 +18,5 @@ migrations_dir = "migrations"
 # Requer aprovação explícita para aceitar cadastros fora da homologação.
 TEMPO_ENROLLMENT_OPEN = "false"
 APP_ORIGIN = "REPLACE_WITH_HTTPS_WORKER_ORIGIN"
+# Reservado para um invocador interno futuro; nenhum cron ou transporte está instalado.
+TEMPO_EMAIL_MODE = "off"
