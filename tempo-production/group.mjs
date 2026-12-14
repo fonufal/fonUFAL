@@ -53,12 +53,17 @@ async function modernGroup(r,env,u,body,json,enrollmentAllows){
   const resources=await all(db.prepare('SELECT * FROM agenda_resources ORDER BY unit,name'));
   const allowedResources=new Set();for(const x of resources)if(await responsible(x))allowedResources.add(x.id);
   const activities=await all(db.prepare("SELECT a.*,s.project AS project_name FROM agenda_activities a LEFT JOIN scopes s ON s.id=a.scope_id WHERE a.ends_at>=strftime('%Y-%m-%dT%H:%M:%fZ','now','-90 days') AND a.status='active' ORDER BY a.starts_at LIMIT 1000"));
-  const visible=activities.map(a=>{
-   const own=a.owner===u.email,manage=u.admin||allowedResources.has(a.resource_id);
-   const confidential=(a.kind==='orientation'||a.kind==='booking')&&!own&&!manage;
+  const visible=[];
+  const permittedProjects=new Map();
+  for(const a of activities){
+   if(a.scope_id&&!permittedProjects.has(a.scope_id))permittedProjects.set(a.scope_id,await projectAllowed(a.scope_id));
+   const own=a.owner===u.email,manage=u.admin||allowedResources.has(a.resource_id)||(!a.resource_id&&!!a.scope_id&&await projectWrite(a.scope_id));
+   const privateResource=a.kind==='orientation'||a.kind==='booking';
+   if(!privateResource&&a.scope_id&&a.visibility!=='public'&&!permittedProjects.get(a.scope_id))continue;
+   const confidential=privateResource&&!own&&!manage;
    const {owner,google_id,remote_etag,consent_at,...rest}=a;
-   return {...rest,project:a.project_name||a.project,mine:own,manage,owner:manage?owner:null,...(confidential?{title:'Horário ocupado',description:'',material:'',project:'',project_name:'',scope_id:null}:{}),...(!manage?{last_sync_error:''}:{})};
-  });
+   visible.push({...rest,project:a.project_name||a.project,mine:own,manage,owner:manage?owner:null,...(confidential?{title:'Horário ocupado',description:'',material:'',project:'',project_name:'',scope_id:null}:{}),...(!manage?{last_sync_error:''}:{})});
+  }
   const projects=await all(db.prepare("SELECT id,project,semester,open FROM scopes WHERE open=1 ORDER BY project,semester"));
   const choices=[];for(const x of projects)if(await projectAllowed(x.id))choices.push({...x,manage:await projectWrite(x.id)});
   const meetings=await can(db,u,'meetings');
@@ -119,7 +124,7 @@ async function modernGroup(r,env,u,body,json,enrollmentAllows){
   try{
    if(m==='PUT'){
     id=field(b.id,80,1);const old=await db.prepare("SELECT * FROM agenda_activities WHERE id=? AND status='active' AND starts_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(id).first();
-    if(!old||old.owner!==u.email&&!u.admin||old.kind!==kind||old.resource_id!==resource)err(403,'Atividade não editável.');
+    if(!old||!(old.owner===u.email||u.admin||(!old.resource_id&&old.scope_id&&await can(db,u,'project',old.scope_id)))||old.kind!==kind||old.resource_id!==resource)err(403,'Atividade não editável.');
     await db.prepare("UPDATE agenda_activities SET title=?,description=?,material=?,scope_id=?,starts_at=?,ends_at=?,approval=?,visibility=?,consent_at=CASE WHEN ?='public' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=?").bind(title,desc,material,scope,s,e,approval,visibility,visibility,id).run();
    }else await db.prepare("INSERT INTO agenda_activities(id,kind,title,description,material,scope_id,starts_at,ends_at,owner,resource_id,approval,visibility,consent_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,CASE WHEN ?='public' THEN CURRENT_TIMESTAMP ELSE NULL END)").bind(id,kind,title,desc,material,scope,s,e,u.email,resource,approval,visibility,visibility).run();
   }catch(e){if(String(e.message).includes('resource_conflict'))err(409,'Horário já reservado ou bloqueado.');throw e;}await log(db,u,'activity_save',id);return json({ok:true,id});

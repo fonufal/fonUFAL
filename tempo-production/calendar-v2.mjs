@@ -1,3 +1,4 @@
+import {can,grants,log} from "./permissions.mjs";
 const err=(status,message)=>{throw Object.assign(new Error(message),{status})};
 const rows=async q=>(await q.all()).results;
 const roleNames={ic:'Bolsista IC',postgraduate:'Pós-graduação',researcher:'Pesquisador',collaborator:'Colaborador'};
@@ -39,6 +40,30 @@ const memberSql="(EXISTS(SELECT 1 FROM memberships m JOIN scopes s ON s.id=m.sco
 export async function calendarRoute(r,env,u,body,json,enrollmentAllows){
  if(!v2(env)||env.TEMPO_AGENDA_ENABLED!=='true')err(404,'Calendário indisponível.');
  const db=env.DB,url=new URL(r.url),p=url.pathname,m=r.method;
+ if(p==='/api/calendar/delegates'&&m==='GET'){
+  admin(u);return json({grants:await rows(db.prepare('SELECT d.email,a.name,d.capability,d.object_id FROM calendar_delegates d JOIN accounts a ON a.email=d.email ORDER BY a.name,d.capability,d.object_id'))});
+ }
+ if(p==='/api/calendar/delegates'&&m==='PUT'){
+  admin(u);const b=await body(r),email=String(b.email||'').trim().toLowerCase(),object=String(b.object||'');
+  if(!['project','meetings','resource','orientation'].includes(b.capability)||!object||object.length>80)err(400,'Permissão inválida.');
+  if(b.remove===true){await db.prepare('DELETE FROM calendar_delegates WHERE email=? AND capability=? AND object_id=?').bind(email,b.capability,object).run();await log(db,u,'delegate_revoke',email+':'+b.capability+':'+object);return json({ok:true});}
+  if(!enrollmentAllows(email,env)||!await db.prepare("SELECT 1 FROM accounts a WHERE a.email=? AND "+memberSql).bind(email).first())err(400,'Integrante não autorizado.');
+  if(b.capability==='meetings'){if(object!=='*')err(400,'Selecione Reuniões.');}
+  else if(b.capability==='project'){if(!await db.prepare('SELECT 1 FROM scopes WHERE id=? AND open=1').bind(object).first())err(400,'Projeto indisponível.');}
+  else if(!await db.prepare('SELECT 1 FROM agenda_resources WHERE id=? AND kind=?').bind(object,b.capability==='orientation'?'orientation':'equipment').first())err(400,'Recurso indisponível.');
+  await db.prepare('INSERT OR IGNORE INTO calendar_delegates(email,capability,object_id) VALUES(?,?,?)').bind(email,b.capability,object).run();await log(db,u,'delegate_grant',email+':'+b.capability+':'+object);return json({ok:true});
+ }
+ if(p==='/api/calendar/presentation-history'&&m==='GET'){
+  const id=url.searchParams.get('meeting')||'',manage=await can(db,u,'meetings');
+  const versions=await rows(db.prepare('SELECT id,meeting_id,email,operation,snapshot,at FROM presentation_versions WHERE meeting_id=? AND (email=? OR ?=1) ORDER BY id DESC LIMIT 200').bind(id,u.email,+manage));
+  return json({versions:versions.map(({email,snapshot,...x})=>({...x,...(manage?{email}:{}),snapshot:JSON.parse(snapshot)}))});
+ }
+ if(p==='/api/calendar/attendance-range'&&m==='GET'){
+  const start=checkedDate(url.searchParams.get('from')||dayKey()),end=checkedDate(url.searchParams.get('to')||start);
+  if(end<start||+date(end)-+date(start)>31*86400000)err(400,'Consulte até 32 dias.');
+  const records=await rows(db.prepare('SELECT r.id,a.name,r.day,r.start_min,r.end_min,r.email=? mine FROM room_attendance r JOIN accounts a ON a.email=r.email WHERE r.day BETWEEN ? AND ? AND (r.email=? OR ?=1) ORDER BY r.day,a.name,r.start_min').bind(u.email,start,end,u.email,+u.admin));
+  return json({start,end,records});
+ }
  if(p==='/api/calendar/room'&&m==='GET'){
   const today=dayKey(),start=monday(checkedDate(url.searchParams.get('day')||today)),end=shift(start,6);
   // Filter revoked and non-authorized accounts. Do not expose e-mail, project or remote schedules.

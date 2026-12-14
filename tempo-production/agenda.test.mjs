@@ -25,7 +25,7 @@ test('Intervalos de reservas',()=>{
 });
 function db(modern=false){
  const sql=new DatabaseSync(':memory:');
- for(const name of ['0001_initial.sql','0004_agenda.sql','0005_group.sql',...(modern?['0006_profiles_room.sql','0007_meetings.sql','0008_resources.sql','0009_single_presentation.sql']:[])])sql.exec(readFileSync(new URL('./migrations/'+name,import.meta.url),'utf8'));
+ for(const name of ['0001_initial.sql','0004_agenda.sql','0005_group.sql',...(modern?['0006_profiles_room.sql','0007_meetings.sql','0008_resources.sql','0009_single_presentation.sql','0010_integrity.sql']:[])])sql.exec(readFileSync(new URL('./migrations/'+name,import.meta.url),'utf8'));
  const wrap=(q,args=[])=>({bind:(...a)=>wrap(q,a),first:async()=>sql.prepare(q).get(...args)||null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args)});
  sql.exec("INSERT INTO accounts(email,name) VALUES ('a@example.org','Pessoa A'),('b@example.org','Pessoa B'),('c@example.org','Coordenação')");
  return {sql,prepare:q=>wrap(q),batch:async a=>{for(const x of a)await x.run()}};
@@ -124,4 +124,26 @@ test('Calendário v2: uma única apresentação ativa por terça, inclusive em d
  await call('agenda/state','PUT',admin,{id:a,state:'open'});
  await call('agenda/presentation','PUT',winner,own);
  assert.equal(d.sql.prepare("SELECT COUNT(*) n FROM agenda_presentations WHERE meeting_id=? AND outcome='scheduled'").get(a).n,1);
+});
+
+test('Projeto interno não aparece para integrantes de outros projetos; recurso privado só mostra ocupação',async()=>{
+ const d=db(true),env={DB:d,TEMPO_AGENDA_ENABLED:'true',CALENDAR_V2_ENABLED:'true'},call=(path,method,user,b)=>groupRoute(req(path,method,b),env,user,body,json,enrollment);
+ d.sql.exec("INSERT INTO scopes(id,project,semester) VALUES('s','Projeto reservado','2030.1');INSERT INTO memberships(scope_id,email) VALUES('s','a@example.org');");
+ const b={kind:'scientific',title:'Segredo experimental',description:'Pauta restrita',scope:'s',start:'2030-02-05T14:00',end:'2030-02-05T15:00'};
+ await call('group/activity','POST',admin,b);
+ assert.ok((await call('group','GET',u)).activities.some(x=>x.title===b.title));
+ assert.ok(!(await call('group','GET',v)).activities.some(x=>x.title===b.title));
+ d.sql.exec("INSERT INTO calendar_delegates(email,capability,object_id) VALUES('b@example.org','project','s')");
+ assert.ok((await call('group','GET',v)).activities.some(x=>x.title===b.title));
+});
+test('Histórico de apresentação conserva versões anteriores a cancelamento e nova reserva',async()=>{
+ const d=db(true),env={DB:d,TEMPO_AGENDA_ENABLED:'true',CALENDAR_V2_ENABLED:'true'},call=(path,method,user,b)=>agendaRoute(req(path,method,b),env,user,body,json);
+ const {id}=await call('agenda/meetings','POST',admin,{day:'2030-02-05',start:'14:00',end:'16:00',capacity:120});
+ await call('agenda/presentation','PUT',u,{...t,id,title:'Versão original'});
+ await call('agenda/presentation','PUT',u,{id,remove:true});
+ await call('agenda/presentation','PUT',u,{...t,id,title:'Nova reserva'});
+ const versions=d.sql.prepare('SELECT snapshot FROM presentation_versions WHERE meeting_id=? ORDER BY id').all(id).map(x=>JSON.parse(x.snapshot));
+ assert.deepEqual(versions.map(x=>x.outcome),['scheduled','cancelled','scheduled']);
+ assert.equal(versions[0].title,'Versão original');assert.equal(versions[2].title,'Nova reserva');
+ assert.throws(()=>d.sql.exec('DELETE FROM presentation_versions'),/immutable_history/);
 });
