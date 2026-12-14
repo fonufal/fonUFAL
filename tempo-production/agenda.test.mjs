@@ -25,7 +25,7 @@ test('Intervalos de reservas',()=>{
 });
 function db(modern=false){
  const sql=new DatabaseSync(':memory:');
- for(const name of ['0001_initial.sql','0004_agenda.sql','0005_group.sql',...(modern?['0006_profiles_room.sql','0007_meetings.sql','0008_resources.sql','0009_single_presentation.sql','0010_integrity.sql','0011_stipends.sql','0012_calendar_sync.sql']:[])])sql.exec(readFileSync(new URL('./migrations/'+name,import.meta.url),'utf8'));
+ for(const name of ['0001_initial.sql','0004_agenda.sql','0005_group.sql',...(modern?['0006_profiles_room.sql','0007_meetings.sql','0008_resources.sql','0009_single_presentation.sql','0010_integrity.sql','0011_stipends.sql','0012_calendar_sync.sql','0013_attendance_correction.sql']:[])])sql.exec(readFileSync(new URL('./migrations/'+name,import.meta.url),'utf8'));
  const wrap=(q,args=[])=>({bind:(...a)=>wrap(q,a),first:async()=>sql.prepare(q).get(...args)||null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args)});
  sql.exec("INSERT INTO accounts(email,name) VALUES ('a@example.org','Pessoa A'),('b@example.org','Pessoa B'),('c@example.org','Coordenação')");
  return {sql,prepare:q=>wrap(q),batch:async a=>{for(const x of a)await x.run()}};
@@ -157,4 +157,17 @@ test('Importação Google ignora conteúdo privado e eventos de propriedade do C
  assert.ok(sameEvent(e,{...e,start:{dateTime:'2030-02-05T17:00:00Z'}}));
  const a=activityEvent({id:'x',title:'Seminário',description:'<script>',starts_at:e.start.dateTime,ends_at:e.end.dateTime,sync_revision:2});
  assert.ok(a.description.includes('&lt;script&gt;'));assert.equal(a.extendedProperties.private.tempoActivity,'x');
+});
+
+test('Correção de frequência exige justificativa, conserva histórico e não permite editar outro integrante',async()=>{
+ const {calendarRoute}=await import('./calendar-v2.mjs');const d=db(true),env={DB:d,TEMPO_AGENDA_ENABLED:'true',CALENDAR_V2_ENABLED:'true'},call=(path,method,user,b)=>calendarRoute(req(path,method,b),env,user,body,json,enrollment);
+ const yesterday=new Date(Date.now()-86400000-10800000).toISOString().slice(0,10);
+ d.sql.prepare("INSERT INTO room_attendance(id,email,day,start_min,end_min) VALUES(?,?,?,?,?)").run('r',u.email,yesterday,480,540);
+ await assert.rejects(call('calendar/attendance','PUT',v,{id:'r',start:480,end:600,reason:'Ajuste'}),{status:404});
+ await assert.rejects(call('calendar/attendance','PUT',u,{id:'r',start:480,end:600}),{status:400});
+ await call('calendar/attendance','PUT',u,{id:'r',start:480,end:600,reason:'Horário corrigido'});
+ assert.equal(d.sql.prepare("SELECT end_min FROM room_attendance WHERE id='r'").get().end_min,600);
+ await call('calendar/attendance','PUT',admin,{id:'r',remove:true,reason:'Registro duplicado'});
+ assert.equal(d.sql.prepare("SELECT voided FROM room_attendance WHERE id='r'").get().voided,1);
+ assert.equal(d.sql.prepare("SELECT COUNT(*) n FROM attendance_corrections WHERE record_id='r'").get().n,2);
 });

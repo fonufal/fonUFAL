@@ -88,7 +88,7 @@ export async function calendarRoute(r,env,u,body,json,enrollmentAllows){
  if(p==='/api/calendar/attendance-range'&&m==='GET'){
   const start=checkedDate(url.searchParams.get('from')||dayKey()),end=checkedDate(url.searchParams.get('to')||start);
   if(end<start||+date(end)-+date(start)>31*86400000)err(400,'Consulte até 32 dias.');
-  const records=await rows(db.prepare('SELECT r.id,a.name,r.day,r.start_min,r.end_min,r.email=? mine FROM room_attendance r JOIN accounts a ON a.email=r.email WHERE r.day BETWEEN ? AND ? AND (r.email=? OR ?=1) ORDER BY r.day,a.name,r.start_min').bind(u.email,start,end,u.email,+u.admin));
+  const records=await rows(db.prepare('SELECT r.id,a.name,r.day,r.start_min,r.end_min,r.email=? mine FROM room_attendance r JOIN accounts a ON a.email=r.email WHERE r.day BETWEEN ? AND ? AND r.voided=0 AND (r.email=? OR ?=1) ORDER BY r.day,a.name,r.start_min').bind(u.email,start,end,u.email,+u.admin));
   return json({start,end,records});
  }
  if(p==='/api/calendar/room'&&m==='GET'){
@@ -113,7 +113,7 @@ export async function calendarRoute(r,env,u,body,json,enrollmentAllows){
   await audit(db,u,'room_day',day);return json({ok:true});
  }
  if(p==='/api/calendar/attendance'&&m==='GET'){
-  const day=checkedDate(url.searchParams.get('day')||dayKey());const q=u.admin?db.prepare('SELECT r.id,a.name,r.day,r.start_min,r.end_min, r.email=? mine FROM room_attendance r JOIN accounts a ON a.email=r.email WHERE day=? ORDER BY start_min,a.name').bind(u.email,day):db.prepare('SELECT id,day,start_min,end_min,1 mine FROM room_attendance WHERE email=? AND day=? ORDER BY start_min').bind(u.email,day);
+  const day=checkedDate(url.searchParams.get('day')||dayKey());const q=u.admin?db.prepare('SELECT r.id,a.name,r.day,r.start_min,r.end_min, r.email=? mine FROM room_attendance r JOIN accounts a ON a.email=r.email WHERE day=? AND r.voided=0 ORDER BY start_min,a.name').bind(u.email,day):db.prepare('SELECT id,day,start_min,end_min,1 mine FROM room_attendance WHERE email=? AND day=? AND voided=0 ORDER BY start_min').bind(u.email,day);
   return json({day,records:await rows(q)});
  }
  if(p==='/api/calendar/attendance'&&m==='POST'){
@@ -124,7 +124,14 @@ export async function calendarRoute(r,env,u,body,json,enrollmentAllows){
   await audit(db,u,'attendance_add',id);return json({ok:true});
  }
  if(p==='/api/calendar/attendance'&&m==='PUT'){
-  const b=await body(r);if(b.remove!==true)err(400,'Operação inválida.');const x=await db.prepare('DELETE FROM room_attendance WHERE id=? AND (email=? OR ?=1) RETURNING id').bind(b.id,u.email,+u.admin).first();if(!x)err(404,'Registro não encontrado.');await audit(db,u,'attendance_remove',x.id);return json({ok:true});
+  const b=await body(r),reason=String(b.reason||'').trim();if(reason.length<3||reason.length>500)err(400,'Informe o motivo da correção.');
+  const old=await db.prepare("SELECT * FROM room_attendance WHERE id=? AND voided=0 AND (email=? OR ?=1)").bind(b.id,u.email,+u.admin).first();if(!old)err(404,'Registro não encontrado.');
+  if(!u.admin&&old.day<shift(dayKey(),-14))err(403,'Solicite a correção à coordenação.');
+  const start=b.remove===true?old.start_min:b.start,end=b.remove===true?old.end_min:b.end;
+  if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end>1440||start>=end||old.day>dayKey()||old.day===dayKey()&&end>Math.floor((Date.now()-10800000)%86400000/60000))err(400,'Horário inválido.');
+  try{const x=await db.prepare("UPDATE room_attendance SET start_min=?,end_min=?,voided=?,correction_actor=?,correction_reason=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND voided=0 AND start_min=? AND end_min=? RETURNING id").bind(start,end,b.remove===true?1:0,u.email,reason,b.id,old.start_min,old.end_min).first();if(!x)err(409,'Registro alterado. Consulte novamente.');}
+  catch(e){if(String(e.message).includes('room_attendance_overlap'))err(409,'Já existe um registro nesse intervalo.');throw e;}
+  return json({ok:true});
  }
  if(p==='/api/calendar/overview'&&m==='GET'){
   const own=await rows(db.prepare("SELECT s.id,s.project,s.semester,s.open,c.role,p.status,p.slots,p.active_slots,b.primary_scope,b.label stipend_label FROM memberships m JOIN scopes s ON s.id=m.scope_id LEFT JOIN calendar_profiles c ON c.scope_id=m.scope_id AND c.email=m.email LEFT JOIN calendar_stipends b ON b.id=c.stipend_id LEFT JOIN plans p ON p.scope_id=m.scope_id AND p.email=m.email WHERE m.email=? AND s.open=1 AND (b.primary_scope IS NULL OR b.primary_scope=s.id) ORDER BY s.project").bind(u.email));
