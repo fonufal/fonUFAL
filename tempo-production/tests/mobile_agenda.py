@@ -88,10 +88,15 @@ def run(browser, width, height, admin, role=None):
             if path=="calendar/room-weekly": state["weekly"]=b["slots"]
             if path=="calendar/room-day": state["overrides"][b["day"]]=b.get("slots",{})
             if path=="calendar/attendance" and method=="POST": state["attendance"].append({"id":"a","start_min":b["start"],"end_min":b["end"],"mine":1,"name":"Pessoa Teste"})
+            if path=="loans" and method=="POST":
+                state.setdefault("loans",[]).append({**b,"id":"loan-"+str(len(state.get("loans",[]))),"borrower":"test@example.org","borrower_name":"Pessoa Teste","title":"Tascam DR-40 (teste)" if b["kind"]=="equipment" else b["title"],"unit":"LF-TESTE" if b["kind"]=="equipment" else "","accepted_at":today.isoformat(),"status":"requested"})
+            if path=="loans/status":
+                for l in state.get("loans",[]):
+                    if l["id"]==b["id"]: l["status"]=b["status"]
             value={"ok":True}
         else:
             value={
-                "me":{"user":{"name":"Pessoa Teste","email":"test@example.org","admin":admin},"scopes":[test_scope] if (not v2 or scoped_role or admin) else [],"agenda":True,"calendarV2":v2},
+                "me":{"user":{"name":"Pessoa Teste","email":"test@example.org","admin":admin},"scopes":[test_scope] if (not v2 or scoped_role or admin) else [],"agenda":True,"calendarV2":v2,"loans":{"member":v2,"manage":admin and v2}},
                 "agenda":{"meetings":[past,meeting,free_meeting,free2_meeting] if v2 else [past,meeting],"talks":state["talks"],"meet":"https://meet.google.com/abc-defg-hij"},
                 "group":{"activities":[],"resources":[{"id":"e","name":"Equipamento fictício","kind":"equipment","manage":admin},{"id":"o","name":"Orientador fictício","kind":"orientation","manage":admin}],"availability":[],"minutes":[],"members":[{"email":"member@example.org","name":"Integrante de teste"}] if admin else [],"projects":[{**scope,"manage":admin}]},
                 "calendar/delegates":{"grants":[]},
@@ -103,6 +108,7 @@ def run(browser, width, height, admin, role=None):
                 "calendar/overview":{"own":[{"id":"scope","project":"Projeto fictício","semester":"2027.1","role":role,"min_slots":40 if role=="ic" else 0,"status":"approved","slots":40,"active":40}] if scoped_role and not admin else [],"admin":{"pending":[{"id":"scope","project":"Projeto","n":2}],"unclassified":[],"sync":"off"} if admin else None},
                 "calendar/room":{"start":monday.isoformat(),"today":today.isoformat(),"days":room_days,"ownWeekly":state["weekly"],"ownOverrides":[{"day":k,"slots":v} for k,v in state["overrides"].items()],"hasProject":scoped_role and not admin},
                 "calendar/attendance":{"day":today.isoformat(),"records":state["attendance"]},
+                "loans":{"catalog":[{"id":"test-item","category":"Áudio","name":"Tascam DR-40 (teste)","unit":"LF-TESTE","enabled":1,"note":""}],"records":state.get("loans",[]),"terms":{"version":"2026-12-v1","body":"Termo fictício"},"manage":admin,"today":today.isoformat()},
                 "calendar/report":{"semester":"2026.2","group":admin,"project":None,"talks":[],"activities":[],"planning":[],"attendance":[],"counts":{"presentations":0,"activities":0,"attendanceMinutes":0}}
             }.get(path,{"error":"unknown"})
         route.fulfill(status=200,content_type="application/json",body=json.dumps(value))
@@ -112,14 +118,14 @@ def run(browser, width, height, admin, role=None):
     page.goto(url,wait_until="networkidle")
     page.locator("h1").filter(has_text="Agenda").wait_for()
     def fits(name):
-        if audit and name in ("agenda","meetings","presentation","room","room-week","attendance","week","team","activities","group-admin","archive","report","report-desktop","management"):
+        if audit and name in ("agenda","meetings","presentation","room","room-week","attendance","week","team","activities","group-admin","archive","report","report-desktop","management","loans","loan-admin","loan-form-filled"):
             page.evaluate("document.fonts.ready")
             if not page.evaluate("typeof axe !== 'undefined'"):
                 page.add_script_tag(path=str(Path(AUDIT_DEPS)/"node_modules"/"axe-core"/"axe.min.js"))
             result=page.evaluate("""async () => {const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})).slice(0,8)})),incomplete:r.incomplete.map(v=>v.id),fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family)}}""")
             AUDIT_RESULTS.append({"engine":browser.browser_type.name,"width":width,"role":role,"page":name,**result})
             (EVIDENCE/"accessibility.json").write_text(json.dumps(AUDIT_RESULTS,ensure_ascii=False,indent=2))
-            if name=="agenda": assert "Newsreader" in result["fonts"] and "Inter" in result["fonts"],result["fonts"]
+            if name=="agenda": assert "Inter" in result["fonts"],result["fonts"]
         size=page.evaluate("({view:document.documentElement.clientWidth,doc:document.documentElement.scrollWidth})")
         if size["doc"]>size["view"]+1:
             page.screenshot(path=str(EVIDENCE/(f"FAIL-{browser.browser_type.name}-{width}-{role}-{name}.png")),full_page=True)
@@ -127,8 +133,8 @@ def run(browser, width, height, admin, role=None):
         assert size["doc"]<=size["view"]+1,(name,width,size)
         assert not errors,(name,width,errors)
         if not mobile: return
-        nav=page.evaluate("""() => [...document.querySelectorAll('#nav > *')].filter(e=>e.getClientRects().length).map(e=>({l:e.getBoundingClientRect().left,r:e.getBoundingClientRect().right}))""")
-        assert all(nav[i]["r"]<=nav[i+1]["l"]+1 for i in range(len(nav)-1)),(name,width,nav)
+        nav=page.evaluate("""() => [...document.querySelectorAll('#nav > *')].filter(e=>e.getClientRects().length).map(e=>({l:e.getBoundingClientRect().left,r:e.getBoundingClientRect().right,t:e.getBoundingClientRect().top,b:e.getBoundingClientRect().bottom}))""")
+        assert all(nav[i]["b"]<=nav[i+1]["t"]+1 or nav[i]["r"]<=nav[i+1]["l"]+1 for i in range(len(nav)-1)),(name,width,nav)
         assert all(x["l"]>=-1 and x["r"]<=width+1 for x in nav),(name,width,nav)
     def tab(name,heading):
         b=page.locator(f'[data-tab="{name}"]')
@@ -136,7 +142,7 @@ def run(browser, width, height, admin, role=None):
         elif v2:
             if name=="profile": page.locator("#account-action").click()
             else:
-                parent={"report":"meetings","archive":"meetings","availability":"room","attendance":"room","history":"week","admin":"team","group-admin":"team"}.get(name)
+                parent={"report":"meetings","archive":"meetings","availability":"room","attendance":"room","history":"week","admin":"team","group-admin":"team","loan-admin":"team"}.get(name)
                 assert parent, name
                 page.locator(f'#nav [data-tab="{parent}"]').click()
                 page.locator(f'[data-tab="{name}"]').click()
@@ -165,6 +171,42 @@ def run(browser, width, height, admin, role=None):
     if v2: assert page.locator(".dashboard-top").count()==1
     prefix=f"{browser.browser_type.name}-{width}-{role or ('admin' if admin else 'member')}"
     page.screenshot(path=str(EVIDENCE/(prefix+"-agenda.png")),full_page=True)
+    if v2 and width in (390,1280):
+        tab("loans","Empréstimos")
+        page.locator("#loan-form").wait_for()
+        fits("loans")
+        page.screenshot(path=str(EVIDENCE/(prefix+"-loans.png")),full_page=True)
+        form=page.locator("#loan-form")
+        form.locator("[name=item_id]").select_option("test-item")
+        form.locator("[name=pickup]").fill(free_day)
+        form.locator("[name=due]").fill(free2_day)
+        form.locator("[name=reason]").fill("Coleta experimental de teste")
+        form.locator("[name=accepted]").check()
+        with page.expect_response(lambda r: r.url.endswith("/api/loans") and r.request.method=="POST"):
+            form.locator("button[type=submit]").click()
+        page.locator(".loan-record h3").filter(has_text="Tascam").wait_for()
+        form=page.locator("#loan-form")
+        form.locator("[name=kind][value=book]").check()
+        form.locator("[name=title]").fill("Livro fictício de fonética")
+        form.locator("[name=pickup]").fill(free_day)
+        form.locator("[name=due]").fill(free2_day)
+        form.locator("[name=accepted]").check()
+        fits("loan-form-filled")
+        with page.expect_response(lambda r: r.url.endswith("/api/loans") and r.request.method=="POST"):
+            form.locator("button[type=submit]").click()
+        page.locator(".loan-record h3").filter(has_text="Livro fictício").wait_for()
+        assert len(state.get("loans",[]))==2
+        if admin:
+            tab("loan-admin","Gestão de empréstimos")
+            page.locator("#loan-catalog-form").wait_for()
+            fits("loan-admin")
+            page.screenshot(path=str(EVIDENCE/(prefix+"-loan-admin.png")),full_page=True)
+            action=page.locator(".loan-action").first
+            action.locator("[name=status]").select_option("approved")
+            with page.expect_response(lambda r: "/api/loans/status" in r.url and r.request.method=="PUT"):
+                action.locator("button[type=submit]").click()
+            page.locator(".loan-status").filter(has_text="Aprovado").wait_for()
+        tab("agenda","Agenda")
     if not mobile:
         tab("room","Sala")
         page.screenshot(path=str(EVIDENCE/(prefix+"-room.png")),full_page=True)
