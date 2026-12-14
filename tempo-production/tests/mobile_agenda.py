@@ -247,6 +247,9 @@ def run(browser, width, height, admin, role=None):
                 assert page.locator("#submit").is_disabled()
                 page.locator("#editgrid [data-slot=\"0-14\"]").press("Enter")
                 assert page.locator("#submit").is_enabled()
+                with page.expect_response(lambda r: "/api/plan?" in r.url and r.request.method=="PUT"):
+                    page.locator("#save").click()
+                page.wait_for_function("document.getElementById('save') && !document.getElementById('save').disabled && !document.getElementById('dirty').classList.contains('unsaved')")
             page.screenshot(path=str(EVIDENCE/(prefix+"-week.png")),full_page=True)
         tab("report","Relatório semestral")
         page.locator("#report-csv").wait_for()
