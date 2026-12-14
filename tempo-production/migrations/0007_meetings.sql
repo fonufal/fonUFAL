@@ -30,8 +30,8 @@ CREATE TABLE IF NOT EXISTS calendar_weekly_reports(
  PRIMARY KEY(scope_id,email,week)
 );
 -- Previously created development records have no consent evidence; never infer permission to publish.
-UPDATE agenda_presentations SET visibility='internal',public_material=0 WHERE consent_at IS NULL;
 DROP TRIGGER IF EXISTS agenda_capacity_update;
+UPDATE agenda_presentations SET visibility='internal',public_material=0 WHERE consent_at IS NULL;
 CREATE TRIGGER agenda_capacity_update BEFORE UPDATE OF duration,title,abstract,material,visibility,kind,meeting_id ON agenda_presentations
 BEGIN
  SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM agenda_meetings WHERE id=NEW.meeting_id AND state='open' AND starts_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')) OR NEW.duration+COALESCE((SELECT SUM(duration) FROM agenda_presentations WHERE meeting_id=NEW.meeting_id AND email<>NEW.email AND outcome NOT IN('cancelled','postponed')),0)>(SELECT capacity FROM agenda_meetings WHERE id=NEW.meeting_id) THEN RAISE(ABORT,'agenda_unavailable') END;

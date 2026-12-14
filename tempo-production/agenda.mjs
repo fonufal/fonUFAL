@@ -150,7 +150,7 @@ export async function syncAgenda(env){
     if(!create.ok)throw Error('calendar_create');
    }
    synced=true;
-  }catch(e){state='pending';if(env.CALENDAR_V2_ENABLED==='true')await db.prepare('UPDATE agenda_meetings SET last_sync_error=?,last_sync_at=CURRENT_TIMESTAMP WHERE id=?').bind(String(e.message).slice(0,80),id).run();}
-  finally{if(env.CALENDAR_V2_ENABLED==='true'&&synced)await db.prepare("UPDATE agenda_meetings SET last_sync_error='',last_sync_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();await db.prepare("UPDATE agenda_meetings SET synced_revision=CASE WHEN ?=1 THEN MAX(synced_revision,?) ELSE synced_revision END,sync_state=CASE WHEN revision<>? THEN 'pending' ELSE ? END,google_id=CASE WHEN ?=1 THEN ? ELSE google_id END,sync_lease=0,sync_token='' WHERE id=? AND sync_token=?").bind(synced?1:0,m.revision,m.revision,synced?'synced':state,synced?1:0,googleId(id),id,lease).run();}
+  }catch(e){state='pending';if(env.CALENDAR_V2_ENABLED==='true')await db.prepare('UPDATE agenda_meetings SET last_sync_error=?,last_sync_at=CURRENT_TIMESTAMP WHERE id=?').bind(['calendar_read','calendar_delete','calendar_patch','calendar_overlap','calendar_create'].includes(e.message)?e.message:'calendar_error',id).run();}
+  finally{if(env.CALENDAR_V2_ENABLED==='true'&&synced)await db.prepare("UPDATE agenda_meetings SET last_sync_error='',last_sync_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();await db.prepare("UPDATE agenda_meetings SET synced_revision=CASE WHEN ?=1 THEN MAX(synced_revision,?) ELSE synced_revision END,sync_state=CASE WHEN revision<>? THEN 'pending' ELSE ? END,google_id=CASE WHEN ?=1 THEN ? ELSE google_id END,sync_lease=0,sync_token='' WHERE id=? AND sync_token=?").bind(synced?1:0,m.revision,m.revision,synced?'synced':state,synced?1:0,m.google_id||googleId(id),id,lease).run();}
  }
 }
