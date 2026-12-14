@@ -135,3 +135,6 @@
 .calendar-v2 .week-layout .period-entry .agenda-form{gap:8px}
 .calendar-v2 .dashboard-section:nth-child(n+3) .dash-plan p{margin:3px 0}
 }
+
+.calendar-v2 .management-section h2{margin:22px 0 8px}.calendar-v2 .management-detail{border-top:1px solid var(--rule);padding:8px 0}.calendar-v2 .management-detail>summary{font-weight:500}.calendar-v2 .management-form{max-width:760px;margin:8px 0 18px}.calendar-v2 .management-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--rule);padding:12px 0}.calendar-v2 .management-row span{flex:1;min-width:130px}.calendar-v2 .management-row button{min-height:44px}.calendar-v2 .management-form input[type=hidden]{display:none}
+@media(max-width:850px){.calendar-v2 .management-row span{min-width:100%;flex-basis:100%}.calendar-v2 .management-row button{flex:1}}
