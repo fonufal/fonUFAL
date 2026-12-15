@@ -63,10 +63,13 @@ test('OAuth verificado, pedidos, notificação restrita, decisão, reentrada e r
   const adminCookie=cookieMatch(fromMail.headers,'__Host-tempo');
   const review=await call('/access/requests?request='+row.id,{headers:{Cookie:adminCookie}});
   assert.equal(review.status,200);
+  assert.equal(review.headers.get('Referrer-Policy'),'same-origin');
   assert.match(await review.text(),/&lt;script&gt;/);
   assert.equal(await accessRequestApproved(env,candidate),false); // GET is read-only.
   const decide=(action,cookie=adminCookie,origin=base,id=row.id)=>call('/access/requests',{method:'POST',headers:{Cookie:cookie,Origin:origin},body:new URLSearchParams({id,decision:action})});
   assert.equal((await decide('approve',adminCookie,'https://other.test')).status,403);
+  assert.equal((await decide('approve',adminCookie,'null')).status,403);
+  assert.equal((await decide('approve',adminCookie,'')).status,403);
   assert.equal((await decide('approve','')).status,401);
   assert.equal((await decide('approve')).status,200);
   assert.equal((await decide('approve')).status,200);
