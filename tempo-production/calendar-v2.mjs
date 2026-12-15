@@ -12,7 +12,7 @@ export async function sharedPlan(db,scope,email){
  const p=await db.prepare("SELECT c.role,c.stipend_id,b.primary_scope,s.semester FROM calendar_profiles c JOIN scopes s ON s.id=c.scope_id LEFT JOIN calendar_stipends b ON b.id=c.stipend_id WHERE c.scope_id=? AND c.email=?").bind(scope,email).first();
  if(!p||p.role!=='ic')return {scope,unclassified:false};
  if(p.stipend_id&&p.primary_scope){
-  const valid=await db.prepare("SELECT 1 FROM calendar_profiles WHERE scope_id=? AND email=? AND role='ic' AND stipend_id=?").bind(p.primary_scope,email,p.stipend_id).first();
+  const valid=await db.prepare("SELECT 1 FROM calendar_profiles c JOIN memberships m ON m.scope_id=c.scope_id AND m.email=c.email JOIN scopes s ON s.id=c.scope_id WHERE c.scope_id=? AND c.email=? AND c.role='ic' AND c.stipend_id=? AND s.open=1").bind(p.primary_scope,email,p.stipend_id).first();
   return {scope:valid?p.primary_scope:scope,unclassified:!valid};
  }
  const n=await db.prepare("SELECT COUNT(*) n FROM calendar_profiles c JOIN scopes s ON s.id=c.scope_id WHERE c.email=? AND c.role='ic' AND s.semester=? AND s.open=1").bind(email,p.semester).first();

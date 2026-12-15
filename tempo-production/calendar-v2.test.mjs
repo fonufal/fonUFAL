@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {minimum,occupancy,roomSlots,policy} from './calendar-v2.mjs';
+import {classifyMemberships} from './membership-audit.mjs';
+import {minimum,occupancy,roomSlots,policy,sharedPlan} from './calendar-v2.mjs';
 import {validateSlots,canReview} from './worker.mjs';
 const thirty=Object.fromEntries(Array.from({length:39},(_,i)=>['0-'+i,'p']));
 test('Carga obrigatória somente para iniciação científica',()=>{
@@ -37,4 +38,18 @@ test('Migração preserva vínculo sem inferir que é IC; perfis persistidos',as
  assert.deepEqual(await policy(wrap,'s','a@example.org'),{role:'ic',min_slots:40});
  db.exec("INSERT INTO room_attendance(id,email,day,start_min,end_min) VALUES ('r','a@example.org','2030-02-04',480,540)");
  assert.throws(()=>db.exec("INSERT INTO room_attendance(id,email,day,start_min,end_min) VALUES ('r2','a@example.org','2030-02-04',500,560)"),/room_attendance_overlap/);
+});
+
+test('Conferência administrativa distingue autorização, vínculo e classificação, sem inferir IC',()=>{
+ const email='a@example.org',b='b@example.org',c='c@example.org';
+ const p=(scope_id,role,extra={})=>({email,scope_id,project:scope_id,semester:'2030.1',open:1,role,...extra});
+ const rows=classifyMemberships({members:[{email,agenda:1},{email:b,agenda:1}],profiles:[p('x','ic'),p('y','ic')],explicit:[email,b,c],admins:[]});
+ const [a,member,missing]=rows;
+ assert.equal(a.authorized,true);assert.ok(a.flags.some(x=>x.includes('múltiplos')));
+ assert.equal(member.authorized,true);assert.match(member.flags[0],/pode ser intencional/);
+ assert.equal(missing.authorized,false);
+ const valid=classifyMemberships({members:[{email,agenda:1}],profiles:[p('x','ic',{stipend_id:'b',primary_scope:'x'}),p('y','ic',{stipend_id:'b',primary_scope:'x'})],explicit:[email],admins:[]});
+ assert.deepEqual(valid[0].flags,[]);
+ const invalid=classifyMemberships({members:[{email,agenda:1}],profiles:[p('y','ic',{stipend_id:'b',primary_scope:'x'})],explicit:[email],admins:[]});
+ assert.ok(invalid[0].flags.includes('Bolsa sem vínculo principal vigente'));
 });

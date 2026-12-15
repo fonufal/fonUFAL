@@ -21,7 +21,7 @@ test('OAuth verificado, pedidos, notificação restrita, decisão, reentrada e r
    'CREATE TABLE memberships(scope_id TEXT,email TEXT)',
    'CREATE TABLE sessions(hash TEXT PRIMARY KEY,email TEXT NOT NULL REFERENCES accounts(email),expires INTEGER NOT NULL)'
   ])await db.prepare(q).run();
-  for(const file of ['0016_access_requests.sql','0017_access_request_retry.sql'])for(const q of readFileSync(new URL('./migrations/'+file,import.meta.url),'utf8').split(';').map(s=>s.replace(/^--.*$/gm,'').trim()).filter(Boolean))await db.prepare(q).run();
+  for(const file of ['0016_access_requests.sql','0017_access_request_retry.sql'])for(const q of readFileSync(new URL('./migrations/'+file,import.meta.url),'utf8').replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean))await db.prepare(q).run();
   const env={DB:db,APP_ORIGIN:base,ADMIN_EMAILS:coordinator,TEMPO_AGENDA_ENABLED:'true',GOOGLE_CLIENT_ID:'stub',GOOGLE_CLIENT_SECRET:'stub',ACCESS_REQUESTS_ENABLED:'true'};
   let profile=user(candidate,'sub-candidate','<script>malícia</script>');
   const notices=[];

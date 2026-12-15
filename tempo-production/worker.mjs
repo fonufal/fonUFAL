@@ -1,5 +1,6 @@
 import {accessRequestsOn,purgeDeniedAccessRequests,retryAccessRequestNotices,accessRequestApproved,registerAccessRequest,sendAccessRequestNotice,decideAccessRequest,accessPage,accessQueue} from "./access-requests.mjs";
 import {can,grants} from "./permissions.mjs";
+import {membershipAudit} from "./membership-audit.mjs";
 import {loanRoute,loanAccess} from "./loans.mjs";
 import { calendarRoute, v2, policy, roles, minimum, sharedPlan } from "./calendar-v2.mjs";
 import { groupRoute } from "./group.mjs";
@@ -100,6 +101,11 @@ if(p==="/auth/callback"&&method==="GET"){const c=cookies(r),state=url.searchPara
 if(!p.startsWith("/api/")){if(method!=="GET"&&method!=="HEAD")fail(405,"Método inválido.");let asset=await env.ASSETS.fetch(r),h=new Headers(asset.headers);for(let [k,v] of Object.entries(headers))h.set(k,v);h.set("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");return new Response(asset.body,{status:asset.status,headers:h})}
 if(!["GET","POST","PUT"].includes(method))fail(405,"Método inválido.");if(method!=="GET"&&(!env.APP_ORIGIN||r.headers.get("Origin")!==env.APP_ORIGIN||url.origin!==env.APP_ORIGIN))fail(403,"Origem não autorizada.");
 const u=await identity(r,env);
+if(p==="/api/admin/membership-audit"&&method==="GET"){
+ requireAdmin(u);
+ if(!v2(env)||env.TEMPO_AGENDA_ENABLED!=="true")fail(404,"Calendário indisponível.");
+ return json({rows:await membershipAudit(env,{explicit:emails(env.TEMPO_TEST_EMAILS),admins:emails(env.ADMIN_EMAILS),open:enrollmentOpen(env),requestsOn:accessRequestsOn(env)})});
+}
 if(p==="/api/loans"||p.startsWith("/api/loans/"))return loanRoute(r,env,u,body,json);
 if(p.startsWith("/api/calendar/"))return calendarRoute(r,env,u,body,json,enrollmentAllows);
 if(p==="/api/agenda"||p.startsWith("/api/agenda/"))return agendaRoute(r,env,u,body,json);

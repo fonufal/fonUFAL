@@ -344,3 +344,15 @@
  .calendar-v2.loan-editing .mobile-menu{visibility:hidden;pointer-events:none}
  html:has(body.calendar-v2.loan-editing){scroll-padding-bottom:24px}
 }
+
+/* Show the selected project in the page heading, not only in a truncated selector. */
+.calendar-v2 .membership-row{padding:14px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.calendar-v2 .membership-row p{margin:4px 0;font-size:15px}
+.calendar-v2 #membership-audit-result details{margin-top:12px}
+.calendar-v2 .room-chart-svg text{font-size:19px}
+@media(max-width:850px){
+ .calendar-v2 .room-chart-svg text{font-size:23px}
+ .calendar-v2 .list .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+ .calendar-v2 .list .actions button{min-height:44px}
+ .calendar-v2 #membership-audit-result{min-width:0}
+}
