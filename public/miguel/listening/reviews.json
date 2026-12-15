@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "fatima-guedes-muito-intensa-1999",
+      "kind": "album",
+      "artist": "Fátima Guedes",
+      "album": "Muito Intensa",
+      "year": 1999,
+      "rating": 9,
+      "reviewPt": "Fátima Guedes é um desses nomes que a gente conhece de tanto ouvir falar, mas cuja música acaba ouvindo muito pouco. Na época da graduação, eu tinha uma amiga chamada Fátima, a quem chamava, de brincadeira, de Fátima Guedes. Ela sempre me dizia que gostava muito da cantora. Curiosamente, não me lembro de ter ouvido Fátima Guedes naquela época. Acho que *Muito Intensa* foi, de fato, meu primeiro encontro com sua música. Gosto muito das melodias, das letras e, sobretudo, da voz de Fátima Guedes, que acho muito pouco convencional. Um disco de canções românticas muito bonitas, que me deu vontade de conhecer melhor sua obra.",
+      "reviewEn": "Fátima Guedes is one of those artists whose names we hear so often, yet whose music we rarely listen to. When I was an undergraduate, I had a friend named Fátima whom I jokingly called Fátima Guedes. She would always tell me how much she liked the singer. Curiously, I don't remember ever listening to Fátima Guedes back then. I think *Muito Intensa* was actually my first encounter with her music. I really like the melodies, the lyrics and, above all, her rather unconventional voice. An album of beautiful romantic songs that made me want to explore more of her work.",
+      "reviewedOn": "2026-12-15"
+    },
+    {
       "id": "caetano-veloso-muito-1978",
       "kind": "album",
       "artist": "Caetano Veloso",
