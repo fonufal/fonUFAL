@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import worker from './worker.mjs';
-import {accessRequestApproved,purgeDeniedAccessRequests,accessQueue,decideAccessRequest,registerAccessRequest,sendAccessRequestNotice} from './access-requests.mjs';
+import {accessRequestApproved,purgeDeniedAccessRequests,accessQueue,decideAccessRequest,registerAccessRequest,sendAccessRequestNotice,retryAccessRequestNotices} from './access-requests.mjs';
 const {Miniflare,convertV4MiniflareOptions}=createRequire(import.meta.url)(process.env.TEMPO_D1_DEPS+'/node_modules/miniflare');
 const base='https://fixture.test', coordinator='coord@example.test', candidate='candidate@example.test', second='second@example.test';
 const user=(email,sub,name='Equipe de ensaio')=>({email,sub,name,email_verified:true});
@@ -21,7 +21,7 @@ test('OAuth verificado, pedidos, notificação restrita, decisão, reentrada e r
    'CREATE TABLE memberships(scope_id TEXT,email TEXT)',
    'CREATE TABLE sessions(hash TEXT PRIMARY KEY,email TEXT NOT NULL REFERENCES accounts(email),expires INTEGER NOT NULL)'
   ])await db.prepare(q).run();
-  for(const q of readFileSync(new URL('./migrations/0016_access_requests.sql',import.meta.url),'utf8').split(';').map(s=>s.trim()).filter(Boolean))await db.prepare(q).run();
+  for(const file of ['0016_access_requests.sql','0017_access_request_retry.sql'])for(const q of readFileSync(new URL('./migrations/'+file,import.meta.url),'utf8').split(';').map(s=>s.replace(/^--.*$/gm,'').trim()).filter(Boolean))await db.prepare(q).run();
   const env={DB:db,APP_ORIGIN:base,ADMIN_EMAILS:coordinator,TEMPO_AGENDA_ENABLED:'true',GOOGLE_CLIENT_ID:'stub',GOOGLE_CLIENT_SECRET:'stub',ACCESS_REQUESTS_ENABLED:'true'};
   let profile=user(candidate,'sub-candidate','<script>malícia</script>');
   const notices=[];
@@ -80,13 +80,26 @@ test('OAuth verificado, pedidos, notificação restrita, decisão, reentrada e r
   assert.equal((await decide('revoke')).status,200);
   assert.equal(await accessRequestApproved(env,candidate),false);
   assert.equal((await finish('/auth/login')).status,403);
+  // A revoked user must explicitly request again; the old link cannot decide the new request.
+  assert.equal((await finish('/auth/request')).headers.get('location'),'/access/received');
+  const reopened=await db.prepare('SELECT * FROM access_requests WHERE email=?').bind(candidate).first();
+  assert.notEqual(reopened.id,row.id);assert.equal(reopened.state,'pending');
+  assert.equal((await db.prepare('SELECT id FROM access_request_revocations WHERE id=?').bind(row.id).first()).id,row.id);
+  assert.equal(await decideAccessRequest(env,{email:coordinator,admin:true},row.id,'approve'),false);
+  assert.equal(await accessRequestApproved(env,candidate),false);
+  assert.equal((await accessQueue(env,row.id)).status,200);
+  assert.equal(notices.length,2);
   const other=await registerAccessRequest(env,user(second,'sub-second'));
   assert.equal(await sendAccessRequestNotice({...env,ACCESS_REQUESTS_NOTIFY_TO:'unexpected@example.test'},other,{isAdmin:e=>e===coordinator}),false);
   assert.equal(await decideAccessRequest(env,{email:coordinator,admin:true},other.id,'deny'),true);
   assert.equal(await decideAccessRequest(env,{email:coordinator,admin:true},other.id,'approve'),false);
   assert.equal(await accessRequestApproved(env,second),false);
+  profile=user(second,'sub-second');
+  const refused=await finish('/auth/request');assert.equal(refused.status,200);assert.match(await refused.text(),/Solicitação recusada/);assert.equal(cookieMatch(refused.headers,'__Host-tempo'),undefined);
   const denial=(await db.prepare('SELECT decided_at FROM access_requests WHERE id=?').bind(other.id).first()).decided_at;
   const expiry=denial+90*86400000;
+  // Existing denial remains unchanged until expiry; old link is never reused.
+  assert.equal((await registerAccessRequest(env,user(second,'sub-second'),{now:expiry-1})).state,'denied');
   const fixtures=[['11111111-1111-1111-1111-111111111111','pending'],['22222222-2222-2222-2222-222222222222','approved'],['33333333-3333-3333-3333-333333333333','denied']];
   for(const [id,state] of fixtures)await db.prepare('INSERT INTO access_requests(id,email,google_sub,state,created_at,decided_at) VALUES (?,?,?,?,?,?)').bind(id,id+'@example.test',id,state,denial-100*86400000,state==='denied'?denial+1:denial-100*86400000).run();
   assert.equal(await purgeDeniedAccessRequests({...env,ACCESS_REQUESTS_ENABLED:'false'},{now:expiry}),0);
@@ -97,6 +110,20 @@ test('OAuth verificado, pedidos, notificação restrita, decisão, reentrada e r
   assert.equal(await purgeDeniedAccessRequests(env,{now:expiry}),0);
 
   assert.equal((await accessQueue(env,'not-a-request')).status,200);
-  assert.equal(notices.length,1);
+  assert.equal(notices.length,2);
+  const after=await registerAccessRequest(env,user(second,'sub-second'),{now:expiry+1});assert.notEqual(after.id,other.id);assert.equal(after.state,'pending');
+  // Independent cron retries, even if the original browser never returns.
+  const now=expiry+1000;
+  await db.prepare("UPDATE access_requests SET notice_sent_at=? WHERE state='pending' AND id<>?").bind(now,after.id).run();
+  const attempts=[];
+  const simulated=async(_url,opts)=>{attempts.push(opts.headers['Idempotency-Key']);return new Response('',{status:attempts.length===1?503:200})};
+  const isAdmin=e=>e===coordinator;
+  assert.equal(await retryAccessRequestNotices(env,{now,send:simulated,isAdmin}),0);
+  assert.equal(attempts.length,1);
+  assert.equal(await retryAccessRequestNotices(env,{now:now+599999,send:simulated,isAdmin}),0);
+  assert.equal(await retryAccessRequestNotices(env,{now:now+600000,send:simulated,isAdmin}),1);
+  assert.equal(attempts.length,2);assert.equal(attempts[0],attempts[1]);
+  assert.equal(await retryAccessRequestNotices(env,{now:now+1200000,send:simulated,isAdmin}),0);
+  assert.equal(attempts.length,2);
  }finally{globalThis.fetch=original;await mf.dispose()}
 });
