@@ -2,6 +2,8 @@ name: TEMPO agenda - isolated validation
 on:
   push:
     branches: [tempo-agenda, calendario-v2]
+  pull_request:
+    branches: [tempo-agenda, calendario-v2]
   workflow_dispatch:
 permissions:
   contents: read
