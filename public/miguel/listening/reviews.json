@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "catarina-mulher-cromaqui-2013",
+      "kind": "album",
+      "artist": "Catarina",
+      "album": "Mulher Cromaqui",
+      "year": 2013,
+      "rating": 9,
+      "reviewPt": "Não me lembro exatamente de como conheci esse álbum, mas, desde a primeira vez que o ouvi, achei-o muito divertido. Eu diria que é um álbum tipicamente recifense, não só pelas referências ao Recife e pelo sotaque de Catarina, mas também pela irreverência que há nas letras, na maneira de cantar e na própria sonoridade da banda. Há nesse álbum uma graça, uma inventividade e uma espécie de rebeldia bem-humorada que associo muito à produção musical do Recife. É um álbum que sempre me diverte e que dificilmente consigo ouvir sem ficar cantarolando as canções.",
+      "reviewEn": "I don't remember exactly how I came across this album, but I've found it very entertaining since I first heard it. I'd say it's a quintessentially Recife album, not only because of the references to the city and Catarina's accent, but also because of the irreverence in the lyrics, her way of singing and the band's sound itself. There is a sense of humour, an inventiveness and a kind of playful rebelliousness in this album that I very much associate with music from Recife. It's an album I always enjoy listening to and one I can hardly listen to without humming along.",
+      "reviewedOn": "2026-12-15"
+    },
+    {
       "id": "fatima-guedes-muito-intensa-1999",
       "kind": "album",
       "artist": "Fátima Guedes",
