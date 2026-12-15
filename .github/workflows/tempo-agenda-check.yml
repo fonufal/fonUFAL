@@ -15,9 +15,9 @@ jobs:
         with:
           node-version: '22'
       - run: find tempo-production -name '*.mjs' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
-      - run: node --test tempo-production/agenda.test.mjs tempo-production/worker.test.mjs tempo-production/calendar-v2.test.mjs tempo-production/loans.test.mjs
       - run: npm install --prefix "$RUNNER_TEMP/tempo-d1" --no-save --no-package-lock miniflare@4
-      - run: node --test tempo-production/loans.miniflare.test.mjs
+      - name: All backend and isolated D1 suites
+        run: node --test tempo-production/*.test.mjs
         env:
           TEMPO_D1_DEPS: ${{ runner.temp }}/tempo-d1
       - uses: actions/setup-python@v5
@@ -25,6 +25,8 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium webkit
+      - name: Native access decision form (real browser Origin)
+        run: python tempo-production/tests/native_access_form.py
       - run: npm install --prefix "$RUNNER_TEMP/tempo-audit" --no-save --no-package-lock axe-core@4.10.3 @fontsource-variable/newsreader @fontsource/inter @fontsource/jetbrains-mono
       - run: python tempo-production/tests/mobile_agenda.py
         env:

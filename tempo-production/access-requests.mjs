@@ -1,12 +1,24 @@
 const day=86400000, retry=600000, noticeWindow=23*3600000, idPattern=/^[a-f0-9-]{36}$/;
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
-export const accessRequestsOn=env=>env.ACCESS_REQUESTS_ENABLED==='true'&&env.TEMPO_AGENDA_ENABLED==='true';
+// Storage readiness is separate from accepting new requests. The fallback supports
+// existing isolated fixtures/configurations that predate the explicit readiness flag.
+export const accessStorageReady=env=>env.ACCESS_REQUESTS_STORAGE_READY===undefined?env.ACCESS_REQUESTS_ENABLED==='true':env.ACCESS_REQUESTS_STORAGE_READY==='true';
+export const accessAdministrationOn=env=>accessStorageReady(env)&&env.TEMPO_AGENDA_ENABLED==='true';
+export const accessRequestsOn=env=>accessAdministrationOn(env)&&env.ACCESS_REQUESTS_ENABLED==='true';
+const approvedJoin=" FROM access_requests r JOIN accounts a ON a.email=r.email AND a.sub=r.google_sub JOIN agenda_members m ON m.email=r.email WHERE r.state='approved'";
+export async function approvedAccessEmails(env){
+ if(!accessAdministrationOn(env))return new Set();
+ return new Set((await env.DB.prepare("SELECT r.email"+approvedJoin).all()).results.map(r=>r.email));
+}
+export function agendaRemovalRevocation(env,actor,email,now=Date.now()){
+ return accessStorageReady(env)?[env.DB.prepare("UPDATE access_requests SET state='revoked',decided_at=?,decided_by=? WHERE email=? AND state='approved'").bind(now,actor.email,email)]:[];
+}
 export async function accessRequestApproved(env,email){
- return accessRequestsOn(env)&&!!await env.DB.prepare("SELECT 1 FROM access_requests r JOIN accounts a ON a.email=r.email AND a.sub=r.google_sub JOIN agenda_members m ON m.email=r.email WHERE r.email=? AND r.state='approved'").bind(email).first();
+ return accessAdministrationOn(env)&&!!await env.DB.prepare("SELECT 1"+approvedJoin+" AND r.email=?").bind(email).first();
 }
 export async function purgeDeniedAccessRequests(env,{now=Date.now()}={}){
- if(!accessRequestsOn(env))return 0;
+ if(!accessStorageReady(env))return 0;
  const {meta}=await env.DB.prepare("DELETE FROM access_requests WHERE state='denied' AND decided_at IS NOT NULL AND decided_at<=?").bind(now-90*day).run();
  return meta.changes;
 }
@@ -19,7 +31,7 @@ export async function registerAccessRequest(env,info,{now=Date.now(),makeId=()=>
  const cutoff=now-day;
  await db.batch([
   db.prepare("DELETE FROM access_requests WHERE email=? AND google_sub=? AND state='denied' AND decided_at<=?").bind(info.email,info.sub,now-90*day),
-  db.prepare("INSERT INTO access_request_revocations(id,email,google_sub,display_name,created_at,decided_at,decided_by,notice_sent_at) SELECT id,email,google_sub,display_name,created_at,decided_at,decided_by,notice_sent_at FROM access_requests WHERE email=? AND google_sub=? AND state='revoked' AND "+cap).bind(info.email,info.sub,cutoff,cutoff),
+  db.prepare("INSERT INTO access_request_revocations(id,email,google_sub,display_name,created_at,decided_at,decided_by,notice_sent_at,notice_provider_id) SELECT id,email,google_sub,display_name,created_at,decided_at,decided_by,notice_sent_at,notice_provider_id FROM access_requests WHERE email=? AND google_sub=? AND state='revoked' AND "+cap).bind(info.email,info.sub,cutoff,cutoff),
   db.prepare("DELETE FROM access_requests WHERE email=? AND google_sub=? AND state='revoked' AND EXISTS(SELECT 1 FROM access_request_revocations h WHERE h.id=access_requests.id)").bind(info.email,info.sub),
   db.prepare("INSERT OR IGNORE INTO access_requests(id,email,google_sub,display_name,created_at) SELECT ?,?,?,?,? WHERE "+cap).bind(makeId(),info.email,info.sub,String(info.name||'').slice(0,160),now,cutoff,cutoff)
  ]);
@@ -37,14 +49,18 @@ export async function sendAccessRequestNotice(env,row,{send=fetch,now=Date.now()
   const reviewText='Uma conta Google verificada pediu acesso ao Calendário. A identidade aparece somente no painel da coordenação.\n\nAprovar: '+link+'&intent=approve\nRecusar: '+link+'&intent=deny\n\nOs links abrem o pedido e exigem confirmação na sua sessão de coordenação. Nada é liberado apenas por abrir o link.';
   const response=await send('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),headers:{Authorization:'Bearer '+env.ACCESS_REQUESTS_RESEND_KEY,'Content-Type':'application/json','Idempotency-Key':'fonufal-access/'+row.id},body:JSON.stringify({from:env.ACCESS_REQUESTS_FROM,to:[to],subject:'Calendário fonUFAL: nova solicitação de acesso',text:reviewText})});
   if(!response.ok)return false;
-  await db.prepare("UPDATE access_requests SET notice_sent_at=? WHERE id=? AND notice_sent_at IS NULL").bind(now,row.id).run();
+  // HTTP acceptance is not delivery. Preserve the provider correlation ID when
+  // present, but do not mark a message as delivered without provider evidence.
+  const receipt=await response.json().catch(()=>null);
+  const providerId=typeof receipt?.id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(receipt.id)?receipt.id:null;
+  await db.prepare("UPDATE access_requests SET notice_sent_at=?,notice_provider_id=? WHERE id=? AND notice_sent_at IS NULL").bind(now,providerId,row.id).run();
   return true;
  }catch{return false}
 }
 // Independent, bounded scheduled retry. No duplicate after provider acknowledgement;
  // Resend idempotency key remains stable for the whole 23-hour retry window.
 export async function retryAccessRequestNotices(env,{now=Date.now(),send=fetch,isAdmin=()=>false}={}){
- if(!accessRequestsOn(env)||env.ACCESS_REQUESTS_EMAIL_MODE!=='resend'||!env.ACCESS_REQUESTS_RESEND_KEY||!env.ACCESS_REQUESTS_FROM||!isAdmin(String(env.ACCESS_REQUESTS_NOTIFY_TO||'').trim().toLowerCase()))return 0;
+ if(!accessAdministrationOn(env)||env.ACCESS_REQUESTS_EMAIL_MODE!=='resend'||!env.ACCESS_REQUESTS_RESEND_KEY||!env.ACCESS_REQUESTS_FROM||!isAdmin(String(env.ACCESS_REQUESTS_NOTIFY_TO||'').trim().toLowerCase()))return 0;
  const rows=(await env.DB.prepare("SELECT id,state,notice_sent_at FROM access_requests WHERE state='pending' AND notice_sent_at IS NULL AND notice_attempts<3 AND (notice_attempt_at IS NULL OR (notice_attempt_at<=? AND notice_first_attempt_at>=?)) ORDER BY created_at LIMIT 10").bind(now-retry,now-noticeWindow).all()).results;
  const results=await Promise.allSettled(rows.map(row=>sendAccessRequestNotice(env,row,{now,send,isAdmin})));
  return results.filter(x=>x.status==='fulfilled'&&x.value).length;
@@ -81,9 +97,9 @@ export function accessPage(title,markup,status=200){
 }
 export async function accessQueue(env,id,note=''){
  const db=env.DB;
- const rows=idPattern.test(id||'')?(await db.prepare("SELECT id,email,display_name,state,notice_sent_at,notice_attempts FROM access_requests WHERE id=? UNION ALL SELECT id,email,display_name,'revoked' AS state,notice_sent_at,0 FROM access_request_revocations WHERE id=?").bind(id,id).all()).results:
-  (await db.prepare("SELECT id,email,display_name,state,notice_sent_at,notice_attempts FROM access_requests WHERE state IN ('pending','approved','denied','revoked') ORDER BY state='pending' DESC,created_at DESC LIMIT 100").all()).results;
+ const rows=idPattern.test(id||'')?(await db.prepare("SELECT id,email,display_name,state,notice_sent_at,notice_attempts,notice_provider_id FROM access_requests WHERE id=? UNION ALL SELECT id,email,display_name,'revoked' AS state,notice_sent_at,0,notice_provider_id FROM access_request_revocations WHERE id=?").bind(id,id).all()).results:
+  (await db.prepare("SELECT id,email,display_name,state,notice_sent_at,notice_attempts,notice_provider_id FROM access_requests WHERE state IN ('pending','approved','denied','revoked') ORDER BY state='pending' DESC,created_at DESC LIMIT 100").all()).results;
  const labels={pending:'Aguardando decisão',approved:'Aprovado',denied:'Recusado',revoked:'Revogado'};
- const records=rows.map(r=>'<article class="panel"><h2>'+esc(r.display_name||'Conta Google verificada')+'</h2><p>'+esc(r.email)+'</p><p>'+labels[r.state]+'</p>'+(r.state==='pending'&&!r.notice_sent_at?'<p>O serviço de e-mail ainda não confirmou o recebimento do aviso. Tentativas: '+r.notice_attempts+'/3. O pedido permanece disponível para decisão.</p>':'')+(r.state==='pending'||r.state==='approved'?'<form method="post" action="/access/requests"><input name="id" type="hidden" value="'+esc(r.id)+'">'+(r.state==='pending'?'<button class="primary" name="decision" value="approve">Aprovar</button> <button name="decision" value="deny">Recusar</button>':'<button name="decision" value="revoke">Revogar aprovação</button>')+'</form>':'')+'</article>').join('');
- return accessPage('Solicitações de acesso',(note?'<p role="status">'+esc(note)+'</p>':'')+(records||'<p>Nenhuma solicitação disponível.</p>')+'<p><a href="/access/requests">Ver solicitações</a> · <a href="/">Voltar ao Calendário</a></p>');
+ const records=rows.map(r=>'<article class="panel"><h2>'+esc(r.display_name||'Conta Google verificada')+'</h2><p>'+esc(r.email)+'</p><p>'+labels[r.state]+'</p>'+(r.notice_sent_at?'<p>Aviso aceito pelo provedor de e-mail; entrega não verificada pelo Calendário.</p>'+(r.notice_provider_id?'<p>Identificador para conferência no Resend: <code>'+esc(r.notice_provider_id)+'</code></p>':''):r.state==='pending'?'<p>O provedor ainda não confirmou a aceitação do aviso. Tentativas: '+r.notice_attempts+'/3. O pedido permanece disponível para decisão.</p>':'')+(r.state==='pending'||r.state==='approved'?'<form method="post" action="/access/requests"><input name="id" type="hidden" value="'+esc(r.id)+'">'+(r.state==='pending'?'<button class="primary" name="decision" value="approve">Aprovar</button> <button name="decision" value="deny">Recusar</button>':'<button name="decision" value="revoke">Revogar aprovação</button>')+'</form>':'')+'</article>').join('');
+ return accessPage('Solicitações de acesso',(!accessRequestsOn(env)?'<p>Recebimento de novos pedidos pausado. Acessos já aprovados e decisões administrativas continuam disponíveis.</p>':'')+(note?'<p role="status">'+esc(note)+'</p>':'')+(records||'<p>Nenhuma solicitação disponível.</p>')+'<p><a href="/access/requests">Ver solicitações</a> · <a href="/">Voltar ao Calendário</a></p>');
 }

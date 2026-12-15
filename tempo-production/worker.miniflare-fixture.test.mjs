@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import mfPkg from "miniflare";
+import {createRequire} from "node:module";
+const mfPkg=createRequire(import.meta.url)(process.env.TEMPO_D1_DEPS+'/node_modules/miniflare');
 const {Miniflare}=mfPkg;
 import {readFileSync} from "node:fs";
 import worker from "./worker.mjs";

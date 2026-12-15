@@ -1,5 +1,4 @@
-// Both integrations run in the existing isolated D1 CI step.
-import "./access-requests.miniflare.test.mjs";
+// The CI runs each *.test.mjs independently, including the access fixture.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';

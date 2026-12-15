@@ -1,3 +1,15 @@
+# Adendo de nova auditoria — 15/12/2026
+
+A revisão 7aaf278 foi homologada parcialmente e o relatório mestre privado registra os 51 acessos preservados, 12 vínculos de 2026.2 cadastrados sem inferir perfis/bolsas e a exceção OAuth testada com conta não listada no projeto isolado. Não repetir esses atos sem defeito correlato. Não confundir OAuth de homologação com autorização em produção.
+
+Novo candidato: cobertura explícita de todas as suítes backend/D1, teste real do Origin do formulário em Chromium/WebKit, armazenamento de pedidos separado da admissão, autorização dinâmica respeitada nos vínculos e dados de ocupação, expurgo independente e distinção entre aceite e entrega do provedor. Migração 0018 aditiva, para identificação de aviso no Resend (inclusive histórico de revogação). Não é confirmação automática de entrega.
+
+Gate: CI completo aprovado; backup e conferência de migrações; aplicar somente pendências 0016–0018 na ordem, sem reaplicar 0015. Em homologação, configurar ACCESS_REQUESTS_STORAGE_READY=true após migrações; manter ACCESS_REQUESTS_ENABLED=false até o ensaio de admissão; testar pausa preservando acessos aprovados, decisão/revogação, expurgo, novo vínculo e transição semestral. Cron de retenção independente da admissão; e-mail e sincronização científica desligados salvo ensaio autorizado. Não transportar dados reais ao ambiente fictício, não alterar os 51 acessos, não enviar convites coletivos ou efetuar empréstimos. Não publicar a revisão em produção sem homologação e autorização.
+
+Governança: verificar configuração efetiva e observabilidade sem dados pessoais; verificar proteção da branch e fixação de dependências em revisão separada, sem alterar permissões automaticamente. A conferência manual do status de entrega pode usar o identificador de mensagem no Resend; nenhum novo serviço, domínio ou custo está autorizado.
+
+---
+
 # Calendário fonUFAL — protocolo de implantação e homologação v2
 
 ## Adendo de auditoria integral — 14/12/2026

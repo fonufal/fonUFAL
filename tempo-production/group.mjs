@@ -1,4 +1,5 @@
 import {can,log} from "./permissions.mjs";
+import {agendaRemovalRevocation} from "./access-requests.mjs";
 const err=(status,message)=>{throw Object.assign(new Error(message),{status})};
 const field=(x,max,min=0)=>{if(typeof x!=='string')err(400,'Campo inválido.');let s=x.trim();if(s.length<min||s.length>max)err(400,'Revise os campos.');return s};
 const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)&&e.length<=254;
@@ -20,7 +21,7 @@ export async function groupRoute(r,env,u,body,json,enrollmentAllows){
   const members=u.admin?await all(db.prepare('SELECT email FROM agenda_members ORDER BY email')):[];
   return json({activities,resources,availability,minutes,members});
  }
- if(p==='/api/group/member'&&m==='POST'){admin(u);let b=await body(r),e=field(b.email,254,3).toLowerCase();if(!emailOk(e))err(400,'E-mail inválido.');if(b.remove===true){await db.batch([db.prepare('DELETE FROM agenda_members WHERE email=?').bind(e),db.prepare('DELETE FROM sessions WHERE email=?').bind(e)]);}else{if(!enrollmentAllows(e,env))err(403,'Cadastro fechado.');await db.batch([db.prepare('INSERT OR IGNORE INTO accounts(email) VALUES(?)').bind(e),db.prepare('INSERT OR IGNORE INTO agenda_members(email) VALUES(?)').bind(e)]);}return json({ok:true});}
+ if(p==='/api/group/member'&&m==='POST'){admin(u);let b=await body(r),e=field(b.email,254,3).toLowerCase();if(!emailOk(e))err(400,'E-mail inválido.');if(b.remove===true){await db.batch([...agendaRemovalRevocation(env,u,e),db.prepare('DELETE FROM agenda_members WHERE email=?').bind(e),db.prepare('DELETE FROM sessions WHERE email=?').bind(e)]);}else{if(!enrollmentAllows(e,env))err(403,'Cadastro fechado.');await db.batch([db.prepare('INSERT OR IGNORE INTO accounts(email) VALUES(?)').bind(e),db.prepare('INSERT OR IGNORE INTO agenda_members(email) VALUES(?)').bind(e)]);}return json({ok:true});}
  if(p==='/api/group/resource'&&m==='POST'){admin(u);let b=await body(r),name=field(b.name,120,2);if(!['equipment','orientation'].includes(b.kind))err(400,'Tipo inválido.');await db.prepare('INSERT INTO agenda_resources(id,name,kind) VALUES(?,?,?) ON CONFLICT(name) DO NOTHING').bind(crypto.randomUUID(),name,b.kind).run();return json({ok:true});}
  if(p==='/api/group/availability'&&m==='POST'){admin(u);let b=await body(r),[s,e]=interval(b.start,b.end);let x=await db.prepare("SELECT id FROM agenda_resources WHERE id=? AND kind='orientation'").bind(b.resource).first();if(!x)err(400,'Orientação indisponível.');await db.prepare('INSERT INTO agenda_availability(id,resource_id,starts_at,ends_at) VALUES(?,?,?,?) ON CONFLICT(resource_id,starts_at) DO NOTHING').bind(crypto.randomUUID(),b.resource,s,e).run();return json({ok:true});}
  if(p==='/api/group/activity'&&m==='POST'){
@@ -35,7 +36,7 @@ export async function groupRoute(r,env,u,body,json,enrollmentAllows){
  if(p==='/api/group/minutes'&&m==='PUT'){admin(u);let b=await body(r);let x=await db.prepare("SELECT id FROM agenda_meetings WHERE id=? AND starts_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND state<>'cancelled'").bind(b.id).first();if(!x)err(404,'Reunião indisponível.');await db.prepare('INSERT INTO agenda_minutes(meeting_id,notes,decisions) VALUES(?,?,?) ON CONFLICT(meeting_id) DO UPDATE SET notes=excluded.notes,decisions=excluded.decisions,updated_at=CURRENT_TIMESTAMP').bind(b.id,field(b.notes||'',6000),field(b.decisions||'',6000)).run();return json({ok:true});}
  if(p==='/api/group/availability-map'&&m==='GET'){
   const people=await all(db.prepare("SELECT p.email,p.active_slots FROM plans p JOIN memberships m ON p.email=m.email AND p.scope_id=m.scope_id JOIN scopes s ON p.scope_id=s.id WHERE p.active_slots IS NOT NULL AND s.open=1"));
-  const members=new Map();for(const p of people){const keys=members.get(p.email)||new Set();for(const k of Object.keys(JSON.parse(p.active_slots)))keys.add(k);members.set(p.email,keys);}
+  const members=new Map();for(const p of people){if(!enrollmentAllows(p.email,env))continue;const keys=members.get(p.email)||new Set();for(const k of Object.keys(JSON.parse(p.active_slots)))keys.add(k);members.set(p.email,keys);}
   const heat={};for(const ks of members.values())for(const k of ks)heat[k]=(heat[k]||0)+1;
   return json({total:members.size,slots:Object.fromEntries(Object.entries(heat).filter(([k,v])=>v>=3))});
  }
@@ -74,7 +75,7 @@ async function modernGroup(r,env,u,body,json,enrollmentAllows){
  }
  if(p==='/api/group/member'&&m==='POST'){
   admin(u);let b=await body(r),e=field(b.email,254,3).toLowerCase();if(!emailOk(e))err(400,'E-mail inválido.');
-  if(b.remove===true){await db.batch([db.prepare('DELETE FROM agenda_members WHERE email=?').bind(e),db.prepare('DELETE FROM calendar_delegates WHERE email=?').bind(e),db.prepare('DELETE FROM sessions WHERE email=?').bind(e)]);}
+  if(b.remove===true){await db.batch([...agendaRemovalRevocation(env,u,e),db.prepare('DELETE FROM agenda_members WHERE email=?').bind(e),db.prepare('DELETE FROM calendar_delegates WHERE email=?').bind(e),db.prepare('DELETE FROM sessions WHERE email=?').bind(e)]);}
   else{if(!enrollmentAllows(e,env))err(403,'Cadastro fechado.');await db.batch([db.prepare('INSERT OR IGNORE INTO accounts(email) VALUES(?)').bind(e),db.prepare('INSERT OR IGNORE INTO agenda_members(email) VALUES(?)').bind(e)]);}
   await log(db,u,'member_change',e);return json({ok:true});
  }

@@ -38,6 +38,9 @@ CALENDAR_SYNC_APPROVED = "false"
 CALENDAR_LOANS_ENABLED = "false"
 CALENDAR_LOANS_ADMIN_EMAIL = ""
 
-# Access requests: activate only after migrations 0016 and 0017 and real delivery test.
+# Set storage readiness true only after migrations 0016–0018.
+# Keep it true when pausing admission; retain cron for retention.
+ACCESS_REQUESTS_STORAGE_READY = "false"
+# Open admission only after isolated validation and real delivery test.
 ACCESS_REQUESTS_ENABLED = "false"
 ACCESS_REQUESTS_EMAIL_MODE = "off"
