@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "mulheres-de-pericles-mulheres-de-pericles-2012",
+      "kind": "album",
+      "artist": "Mulheres de Péricles",
+      "album": "Mulheres de Péricles",
+      "year": 2012,
+      "rating": 9,
+      "reviewPt": "Este álbum foi uma grata surpresa. Reúne canções bastante conhecidas de Péricles Cavalcanti, muitas das quais se tornaram clássicos da música brasileira nas vozes de grandes intérpretes, aqui revisitadas por cantoras da nova MPB. Embora tenham todas um perfil artístico bastante semelhante, as interpretações são excelentes, assim como os arranjos. Ao contrário do que acontece muitas vezes nesses álbuns *songbook*, não se trata simplesmente de ouvir as mesmas canções nas vozes de outros intérpretes, mas de ouvir belas releituras da obra de um compositor que vale a pena conhecer melhor.",
+      "reviewEn": "This album was a pleasant surprise. It brings together well-known songs by Péricles Cavalcanti, many of which became classics of Brazilian music through the performances of renowned singers, here reinterpreted by female artists of a younger generation of MPB. Although they all share a fairly similar artistic profile, the performances are excellent, as are the arrangements. Unlike what often happens with songbook albums, this is not simply a matter of hearing the same songs sung by different performers, but of discovering beautiful reinterpretations of the work of a songwriter worth getting to know better.",
+      "reviewedOn": "2026-12-15"
+    },
+    {
       "id": "catarina-mulher-cromaqui-2013",
       "kind": "album",
       "artist": "Catarina",
