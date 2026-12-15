@@ -104,6 +104,7 @@ def run(browser, width, height, admin, role=None):
                 "group/availability-map":{"total":5,"slots":{"0-14":4}},
                 "plan":{"plan":state["plan"],"history":[]},
                 "admin/team":{"team":team},
+                "admin/membership-audit":{"rows":[{"email":"test@example.org","name":"Integrante fictício","authorized":True,"admin":False,"agenda":True,"projects":[{"project":scope["project"],"semester":scope["semester"],"open":True,"role":"ic"}],"flags":[]}]},
                 "admin/history":{"history":[]},
                 "calendar/overview":{"own":[{"id":"scope","project":"Projeto fictício","semester":"2027.1","role":role,"min_slots":40 if role=="ic" else 0,"status":"approved","slots":40,"active":40}] if scoped_role and not admin else [],"admin":{"pending":[{"id":"scope","project":"Projeto","n":2}],"unclassified":[],"sync":"off"} if admin else None},
                 "calendar/room":{"start":monday.isoformat(),"today":today.isoformat(),"days":room_days,"ownWeekly":state["weekly"],"ownOverrides":[{"day":k,"slots":v} for k,v in state["overrides"].items()],"hasProject":scoped_role and not admin},
@@ -452,6 +453,12 @@ def run(browser, width, height, admin, role=None):
             fits("management")
             page.screenshot(path=str(EVIDENCE/(prefix+"-management.png")),full_page=True)
         tab("admin","Administração")
+        if v2 and width in (390,1280):
+            page.locator("#membership-audit").click()
+            page.locator(".membership-row").filter(has_text="Integrante fictício").wait_for()
+            assert page.locator(".membership-row").count()==1
+            fits("membership-audit")
+            page.screenshot(path=str(EVIDENCE/(prefix+"-membership-audit.png")),full_page=True)
     tab("profile","Perfil")
     print(f"PASS {browser.browser_type.name} {width}x{height} {role or ('coordenação' if admin else 'bolsista')}",flush=True)
     ctx.close()

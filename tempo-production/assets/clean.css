@@ -356,3 +356,6 @@
  .calendar-v2 .list .actions button{min-height:44px}
  .calendar-v2 #membership-audit-result{min-width:0}
 }
+
+.calendar-v2 .hero .context-label{font-size:15px;line-height:1.5;max-width:100%;overflow-wrap:anywhere;margin-bottom:7px;color:var(--muted)}
+.calendar-v2 .hero>div{min-width:0;max-width:100%}

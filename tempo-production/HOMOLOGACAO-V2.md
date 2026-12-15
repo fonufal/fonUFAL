@@ -1,5 +1,17 @@
 # Calendário fonUFAL — protocolo de implantação e homologação v2
 
+## Adendo de auditoria integral — 14/12/2026
+A produção foi lançada segundo o relatório mestre, com 51 acessos registrados à agenda e a versão funcional cb04b42; não confundir a publicação com o novo candidato de código. Não alterar produção durante os ensaios. A concessão de acesso à agenda não classifica automaticamente bolsistas nem cria vínculos de projeto.
+
+A nova revisão corrige reenvio programado de notificações de pedido (três tentativas, janela conservadora de 23h a partir da primeira; fila disponível em caso de falha), confirmação da decisão negada ao próprio solicitante autenticado, novo pedido explícito após revogação com novo identificador, preservação da revogação anterior e invalidação de links antigos. Aplicar somente as migrações pendentes 0016 e 0017 no D1 de homologação, em ordem e após backup. Não reaplicar 0015. Manter ACCESS_REQUESTS_ENABLED=false e ACCESS_REQUESTS_EMAIL_MODE=off antes das migrações; cron de 15 minutos só em homologação após as verificações. O agendamento serve ao expurgo autorizado de recusas após 90 dias e ao reenvio, sem ligar e-mail institucional ou sincronização científica. Confirmar entrega real do aviso na conta pessoal e autenticação de conta controlada fora da lista, sem alterar os 51 acessos. Não criar domínio, custo ou autorização ampliada. O serviço de e-mail aceitar uma mensagem não comprova entrega.
+
+Conferência administrativa privada em Gestão / Projetos, com botão Conferir vínculos; exibe acessos, projetos, semestre, perfis ausentes e associação IC por bolsa. Nenhuma autorização é alterada automaticamente. Cotejar com as fontes operacionais atuais dos três projetos e registros formais de bolsa, não inferir papel, vigência ou e-mail de nomes. Corrigir por meio da gestão somente vínculos comprovados, sem remover outros acessos. Preservar 20h por bolsa, sem duplicar entre projetos. A ausência de vínculo vigente pode ser intencional para integrantes não vinculados a projetos. Verificar também o catálogo físico; nunca inventar tombamentos. Termo de empréstimos permanece para aprovação.
+
+Páginas públicas de apresentação, privacidade e termos atualizadas para explicitar divulgação autorizada, dados coletivos e retenção. Nome e contato já aprovados, prazo de 90 dias somente para pedidos negados; não declarar prazo inexistente para demais registros. Verificar publicação, links, acessibilidade visual, configuração OAuth e revisão de privacidade antes de ativação. Identidade visual mantida; ajuste de legibilidade da identificação de projeto, rótulos de gráfico e comandos administrativos mobile. Exigir CI integralmente aprovado na revisão funcional efetiva e ensaio dirigido no ambiente de homologação.
+
+A sincronização científica permanece desligada por autorização anterior. Para sua ativação futura: verificar prévia/dry run e o calendário oficial, cron, origem dos eventos, consentimento, não duplicação, Meet permanente e destinatário fonufal@googlegroups.com; não enviar convites ou gravar eventos reais antes de autorização específica para ativação. Preservar permissões do grupo.
+
+
 ## Adendo corretivo — homologação física de 14/12/2026
 
 O relatório mestre privado constatou que as transições de empréstimo gravavam o estado e o histórico, mas devolviam falso 409, e que os controles de data e a navegação fixa prejudicavam a edição no Safari iOS. Também constatou duplicidade da mesma identificação física entre entradas diferentes na réplica local. Não se libera a revisão c29c997.
