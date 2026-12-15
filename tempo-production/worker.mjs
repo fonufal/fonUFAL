@@ -125,7 +125,14 @@ if(p==="/api/admin/team"&&method==="GET"){if(!(u.admin||v2(env)&&await can(db,u,
 if(p==="/api/admin/history"&&method==="GET"){if(!(u.admin||v2(env)&&await can(db,u,'project',id)))fail(403,"Projeto não autorizado.");await scopeCheck(db,u,id);let q=await db.prepare("SELECT * FROM history WHERE scope_id=? ORDER BY id DESC LIMIT 500").bind(id).all();return json({history:q.results.map(row)})}
 if(p==="/api/admin/review"&&method==="PUT"){if(!(u.admin||v2(env)&&await can(db,u,'project',id)))fail(403,"Projeto não autorizado.");await scopeCheck(db,u,id,true);let b=await body(r),e=String(b.email||"").toLowerCase(),note=typeof b.note==="string"?b.note.trim().slice(0,500):"";if(!emailValid(e)||!Number.isInteger(b.version)||!["approve","return"].includes(b.action))fail(400,"Revisão inválida.");let x=await db.prepare("SELECT * FROM plans WHERE scope_id=? AND email=?").bind(id,e).first();const pol=v2(env)?await policy(db,id,e):{role:"ic",min_slots:MIN};if(v2(env)&&b.action==='approve'){const shared=await sharedPlan(db,id,e);if(shared.scope!==id||shared.unclassified)fail(409,'Revise os vínculos da bolsa antes da homologação.');}if(!pol.role||!x||x.version!==b.version||!canReview(x.status,b.action,x.slots,pol.min_slots))fail(409,"Planejamento alterado ou não submetido.");let y=await db.prepare("UPDATE plans SET status=?,active_slots=CASE WHEN ?='approved' THEN slots ELSE active_slots END,note=?,version=version+1,updated=CURRENT_TIMESTAMP WHERE scope_id=? AND email=? AND version=? AND status='submitted' AND EXISTS(SELECT 1 FROM scopes WHERE id=? AND open=1) AND EXISTS(SELECT 1 FROM memberships WHERE scope_id=? AND email=?) RETURNING version").bind(b.action==="approve"?"approved":"revision",b.action==="approve"?"approved":"revision",note,id,e,b.version,id,id,e).first();if(!y)fail(409,"Registro alterado. Recarregue.");return json({ok:true})}
 fail(404,"Recurso não encontrado.")}
-export default {scheduled(_event,env,ctx){ctx.waitUntil(Promise.allSettled([runScheduledNotifications(env),syncAgenda(env),purgeDeniedAccessRequests(env),retryAccessRequestNotices(env,{isAdmin:e=>admin(e,env)})]));},async fetch(r,env){try{return await handle(r,env)}catch(e){
+async function runScheduledTasks(env){
+ const jobs=[["institutional_notifications",()=>runScheduledNotifications(env)],["calendar_sync",()=>syncAgenda(env)],["access_retention",()=>purgeDeniedAccessRequests(env)],["access_notices",()=>retryAccessRequestNotices(env,{isAdmin:e=>admin(e,env)})]];
+ const results=await Promise.allSettled(jobs.map(([,run])=>Promise.resolve().then(run)));
+ const failed=jobs.filter((_,i)=>results[i].status==="rejected").map(([name])=>name);
+ if(failed.length)throw Error("Scheduled task failed: "+failed.join(", "));
+ return results.map(r=>r.value);
+}
+export default {scheduled(_event,env,ctx){ctx.waitUntil(runScheduledTasks(env));},async fetch(r,env){try{return await handle(r,env)}catch(e){
  const path=new URL(r.url).pathname;
  if(r.method==="GET"&&(path==="/auth/login"||path==="/auth/callback"||path==="/auth/request"))return authError(e.status||500);
  return json({error:e.status?e.message:"Falha interna. Tente novamente."},e.status||500)

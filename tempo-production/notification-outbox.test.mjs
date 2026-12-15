@@ -151,9 +151,18 @@ test("closed semesters and expired calendar windows do not produce mail",async()
 test("real Worker schedule entrypoint stays off; only uses credential-free mock binding after opt-in",async()=>{
   const {default:worker}=await import("./worker.mjs");
   const x=calendar();let job;
-  const guard=new Proxy({TEMPO_EMAIL_MODE:"off"},{get(o,k){if(k!=="TEMPO_EMAIL_MODE")throw Error("Off mode must not touch any dependency.");return o[k];}});
+  const guard=new Proxy({TEMPO_EMAIL_MODE:"off",TEMPO_AGENDA_ENABLED:"false",ACCESS_REQUESTS_STORAGE_READY:"false"},{get(o,k){if(!Object.hasOwn(o,k))throw Error("Off mode must not touch any dependency.");return o[k];}});
   worker.scheduled({},guard,{waitUntil(p){job=p;}});
-  assert.equal((await job).sent,0);
+  const results=await job;
+  assert.equal(results.length,4);
+  assert.equal(results[0].sent,0);
+  assert.equal(results[1],undefined);
+  assert.equal(results[2],0);
+  assert.equal(results[3],0);
+  // A failing scheduled task must not be reported as successful; no sensitive
+  // exception detail is propagated, and the other independent jobs still settle.
+  worker.scheduled({}, {...guard,ACCESS_REQUESTS_STORAGE_READY:"true",DB:{prepare(){throw Error("synthetic private detail")}}},{waitUntil(p){job=p;}});
+  await assert.rejects(job,e=>e.message==="Scheduled task failed: access_retention");
   const {runScheduledNotifications}=await import("./institutional-notifications.mjs");
   const env={DB:x.db,TEMPO_EMAIL_MODE:"live",APP_ORIGIN:x.ctx.appOrigin,TEMPO_TEST_EMAILS:x.ctx.testEmails,
     ADMIN_EMAILS:x.ctx.adminEmails,TEMPO_NOTIFICATION_ADMIN:x.ctx.adminEmail,TEMPO_ENROLLMENT_OPEN:"false"};

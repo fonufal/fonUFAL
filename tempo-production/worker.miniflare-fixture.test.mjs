@@ -16,7 +16,8 @@ const migration=readFileSync(new URL("./migrations/0001_initial.sql",import.meta
 const outboxMigration=readFileSync(new URL("./migrations/0002_notification_outbox.sql",import.meta.url),"utf8");
 const calendarMigration=readFileSync(new URL("./migrations/0003_calendar_notifications.sql",import.meta.url),"utf8");
 async function setup(){
-  const mf=new Miniflare({...mfPkg.convertV4MiniflareOptions({modules:true,script:"export default {fetch(){return new Response('local emulator fixture');}}",d1Databases:{DB:"tempo-d1-fixture"},host:"127.0.0.1",port:0,unsafeRegisterWorker:false}),enableDevRegistry:false,telemetry:{enabled:false}});
+  const options={modules:true,script:"export default {fetch(){return new Response('local emulator fixture');}}",d1Databases:{DB:"tempo-d1-fixture"},host:"127.0.0.1",port:0,unsafeRegisterWorker:false};
+  const mf=new Miniflare(typeof mfPkg.convertV4MiniflareOptions==="function"?{...mfPkg.convertV4MiniflareOptions(options),enableDevRegistry:false,telemetry:{enabled:false}}:options);
   const db=await mf.getD1Database("DB");
   // D1's single prepared statements preserve whole SQL trigger bodies.
   for(const file of [migration,outboxMigration,calendarMigration]){
