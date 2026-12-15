@@ -37,3 +37,7 @@ CALENDAR_SYNC_APPROVED = "false"
 # Enable only in isolated staging after migration 0014 and approval of terms/catalog.
 CALENDAR_LOANS_ENABLED = "false"
 CALENDAR_LOANS_ADMIN_EMAIL = ""
+
+# Access requests: activate only after migrations 0016 and 0017 and real delivery test.
+ACCESS_REQUESTS_ENABLED = "false"
+ACCESS_REQUESTS_EMAIL_MODE = "off"

@@ -1,4 +1,4 @@
-const day=86400000, retry=600000, idPattern=/^[a-f0-9-]{36}$/;
+const day=86400000, retry=600000, noticeWindow=23*3600000, idPattern=/^[a-f0-9-]{36}$/;
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
 export const accessRequestsOn=env=>env.ACCESS_REQUESTS_ENABLED==='true'&&env.TEMPO_AGENDA_ENABLED==='true';
@@ -13,17 +13,24 @@ export async function purgeDeniedAccessRequests(env,{now=Date.now()}={}){
 export async function registerAccessRequest(env,info,{now=Date.now(),makeId=()=>crypto.randomUUID()}={}){
  if(!accessRequestsOn(env)||info.email_verified!==true||!info.email||!info.sub)fail(403,'Solicitação indisponível.');
  const db=env.DB;
- // The cap, unique constraints and insert are one SQLite statement. Repeated requests don't consume new slots.
- await db.prepare("INSERT OR IGNORE INTO access_requests(id,email,google_sub,display_name,created_at) SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM access_requests WHERE created_at>=?)<30")
-  .bind(makeId(),info.email,info.sub,String(info.name||'').slice(0,160),now,now-day).run();
- return db.prepare("SELECT id,email,display_name,state,notice_sent_at,notice_attempts FROM access_requests WHERE email=? AND google_sub=?").bind(info.email,info.sub).first();
+ // Keep the old revocation and its identifier; a new verified request receives a new link.
+ // The rate cap counts archived requests too. All writes in this batch are atomic.
+ const cap="(SELECT count(*) FROM access_requests WHERE created_at>=?)+(SELECT count(*) FROM access_request_revocations WHERE created_at>=?)<30";
+ const cutoff=now-day;
+ await db.batch([
+  db.prepare("DELETE FROM access_requests WHERE email=? AND google_sub=? AND state='denied' AND decided_at<=?").bind(info.email,info.sub,now-90*day),
+  db.prepare("INSERT INTO access_request_revocations(id,email,google_sub,display_name,created_at,decided_at,decided_by,notice_sent_at) SELECT id,email,google_sub,display_name,created_at,decided_at,decided_by,notice_sent_at FROM access_requests WHERE email=? AND google_sub=? AND state='revoked' AND "+cap).bind(info.email,info.sub,cutoff,cutoff),
+  db.prepare("DELETE FROM access_requests WHERE email=? AND google_sub=? AND state='revoked' AND EXISTS(SELECT 1 FROM access_request_revocations h WHERE h.id=access_requests.id)").bind(info.email,info.sub),
+  db.prepare("INSERT OR IGNORE INTO access_requests(id,email,google_sub,display_name,created_at) SELECT ?,?,?,?,? WHERE "+cap).bind(makeId(),info.email,info.sub,String(info.name||'').slice(0,160),now,cutoff,cutoff)
+ ]);
+ return db.prepare("SELECT id,email,display_name,state,decided_at,notice_sent_at,notice_attempts FROM access_requests WHERE email=? AND google_sub=?").bind(info.email,info.sub).first();
 }
 export async function sendAccessRequestNotice(env,row,{send=fetch,now=Date.now(),isAdmin=()=>false}={}){
  const to=String(env.ACCESS_REQUESTS_NOTIFY_TO||'').trim().toLowerCase();
  if(!row||row.state!=='pending'||row.notice_sent_at||env.ACCESS_REQUESTS_EMAIL_MODE!=='resend'||!env.ACCESS_REQUESTS_RESEND_KEY||!env.ACCESS_REQUESTS_FROM||!isAdmin(to))return false;
  const db=env.DB;
  // Claim before calling the provider; retry only within its idempotency period.
- const claim=await db.prepare("UPDATE access_requests SET notice_attempt_at=?,notice_attempts=notice_attempts+1 WHERE id=? AND state='pending' AND notice_sent_at IS NULL AND notice_attempts<3 AND (notice_attempt_at IS NULL OR (notice_attempt_at<=? AND created_at>=?)) RETURNING id").bind(now,row.id,now-retry,now-day).first();
+ const claim=await db.prepare("UPDATE access_requests SET notice_attempt_at=?,notice_first_attempt_at=COALESCE(notice_first_attempt_at,?),notice_attempts=notice_attempts+1 WHERE id=? AND state='pending' AND notice_sent_at IS NULL AND notice_attempts<3 AND (notice_attempt_at IS NULL OR (notice_attempt_at<=? AND notice_first_attempt_at>=?)) RETURNING id").bind(now,now,row.id,now-retry,now-noticeWindow).first();
  if(!claim)return false;
  try{
   const link=new URL('/access/requests?request='+encodeURIComponent(row.id),env.APP_ORIGIN).href;
@@ -33,6 +40,14 @@ export async function sendAccessRequestNotice(env,row,{send=fetch,now=Date.now()
   await db.prepare("UPDATE access_requests SET notice_sent_at=? WHERE id=? AND notice_sent_at IS NULL").bind(now,row.id).run();
   return true;
  }catch{return false}
+}
+// Independent, bounded scheduled retry. No duplicate after provider acknowledgement;
+ // Resend idempotency key remains stable for the whole 23-hour retry window.
+export async function retryAccessRequestNotices(env,{now=Date.now(),send=fetch,isAdmin=()=>false}={}){
+ if(!accessRequestsOn(env)||env.ACCESS_REQUESTS_EMAIL_MODE!=='resend'||!env.ACCESS_REQUESTS_RESEND_KEY||!env.ACCESS_REQUESTS_FROM||!isAdmin(String(env.ACCESS_REQUESTS_NOTIFY_TO||'').trim().toLowerCase()))return 0;
+ const rows=(await env.DB.prepare("SELECT id,state,notice_sent_at FROM access_requests WHERE state='pending' AND notice_sent_at IS NULL AND notice_attempts<3 AND (notice_attempt_at IS NULL OR (notice_attempt_at<=? AND notice_first_attempt_at>=?)) ORDER BY created_at LIMIT 10").bind(now-retry,now-noticeWindow).all()).results;
+ const results=await Promise.allSettled(rows.map(row=>sendAccessRequestNotice(env,row,{now,send,isAdmin})));
+ return results.filter(x=>x.status==='fulfilled'&&x.value).length;
 }
 export async function decideAccessRequest(env,actor,id,value,{now=Date.now()}={}){
  if(!actor?.admin)fail(403,'Acesso restrito à coordenação.');
@@ -65,9 +80,9 @@ export function accessPage(title,markup,status=200){
 }
 export async function accessQueue(env,id,note=''){
  const db=env.DB;
- const rows=idPattern.test(id||'')?(await db.prepare('SELECT id,email,display_name,state,notice_sent_at FROM access_requests WHERE id=?').bind(id).all()).results:
-  (await db.prepare("SELECT id,email,display_name,state,notice_sent_at FROM access_requests WHERE state IN ('pending','approved') ORDER BY state='pending' DESC,created_at DESC LIMIT 100").all()).results;
+ const rows=idPattern.test(id||'')?(await db.prepare("SELECT id,email,display_name,state,notice_sent_at,notice_attempts FROM access_requests WHERE id=? UNION ALL SELECT id,email,display_name,'revoked' AS state,notice_sent_at,0 FROM access_request_revocations WHERE id=?").bind(id,id).all()).results:
+  (await db.prepare("SELECT id,email,display_name,state,notice_sent_at,notice_attempts FROM access_requests WHERE state IN ('pending','approved','denied','revoked') ORDER BY state='pending' DESC,created_at DESC LIMIT 100").all()).results;
  const labels={pending:'Aguardando decisão',approved:'Aprovado',denied:'Recusado',revoked:'Revogado'};
- const records=rows.map(r=>'<article class="panel"><h2>'+esc(r.display_name||'Conta Google verificada')+'</h2><p>'+esc(r.email)+'</p><p>'+labels[r.state]+'</p>'+(r.state==='pending'&&!r.notice_sent_at?'<p>A entrega do aviso por e-mail ainda não foi confirmada.</p>':'')+(r.state==='pending'||r.state==='approved'?'<form method="post" action="/access/requests"><input name="id" type="hidden" value="'+esc(r.id)+'">'+(r.state==='pending'?'<button class="primary" name="decision" value="approve">Aprovar</button> <button name="decision" value="deny">Recusar</button>':'<button name="decision" value="revoke">Revogar aprovação</button>')+'</form>':'')+'</article>').join('');
+ const records=rows.map(r=>'<article class="panel"><h2>'+esc(r.display_name||'Conta Google verificada')+'</h2><p>'+esc(r.email)+'</p><p>'+labels[r.state]+'</p>'+(r.state==='pending'&&!r.notice_sent_at?'<p>A entrega do aviso por e-mail ainda não foi confirmada. Tentativas: '+r.notice_attempts+'/3. O pedido permanece disponível para decisão.</p>':'')+(r.state==='pending'||r.state==='approved'?'<form method="post" action="/access/requests"><input name="id" type="hidden" value="'+esc(r.id)+'">'+(r.state==='pending'?'<button class="primary" name="decision" value="approve">Aprovar</button> <button name="decision" value="deny">Recusar</button>':'<button name="decision" value="revoke">Revogar aprovação</button>')+'</form>':'')+'</article>').join('');
  return accessPage('Solicitações de acesso',(note?'<p role="status">'+esc(note)+'</p>':'')+(records||'<p>Nenhuma solicitação disponível.</p>')+'<p><a href="/access/requests">Ver solicitações</a> · <a href="/">Voltar ao Calendário</a></p>');
 }
