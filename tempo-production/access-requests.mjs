@@ -5,6 +5,11 @@ export const accessRequestsOn=env=>env.ACCESS_REQUESTS_ENABLED==='true'&&env.TEM
 export async function accessRequestApproved(env,email){
  return accessRequestsOn(env)&&!!await env.DB.prepare("SELECT 1 FROM access_requests r JOIN accounts a ON a.email=r.email AND a.sub=r.google_sub JOIN agenda_members m ON m.email=r.email WHERE r.email=? AND r.state='approved'").bind(email).first();
 }
+export async function purgeDeniedAccessRequests(env,{now=Date.now()}={}){
+ if(!accessRequestsOn(env))return 0;
+ const {meta}=await env.DB.prepare("DELETE FROM access_requests WHERE state='denied' AND decided_at IS NOT NULL AND decided_at<=?").bind(now-90*day).run();
+ return meta.changes;
+}
 export async function registerAccessRequest(env,info,{now=Date.now(),makeId=()=>crypto.randomUUID()}={}){
  if(!accessRequestsOn(env)||info.email_verified!==true||!info.email||!info.sub)fail(403,'Solicitação indisponível.');
  const db=env.DB;

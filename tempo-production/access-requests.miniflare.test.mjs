@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import worker from './worker.mjs';
-import {accessRequestApproved,accessQueue,decideAccessRequest,registerAccessRequest,sendAccessRequestNotice} from './access-requests.mjs';
+import {accessRequestApproved,purgeDeniedAccessRequests,accessQueue,decideAccessRequest,registerAccessRequest,sendAccessRequestNotice} from './access-requests.mjs';
 const {Miniflare,convertV4MiniflareOptions}=createRequire(import.meta.url)(process.env.TEMPO_D1_DEPS+'/node_modules/miniflare');
 const base='https://fixture.test', coordinator='coord@example.test', candidate='candidate@example.test', second='second@example.test';
 const user=(email,sub,name='Equipe de ensaio')=>({email,sub,name,email_verified:true});
@@ -85,6 +85,17 @@ test('OAuth verificado, pedidos, notificação restrita, decisão, reentrada e r
   assert.equal(await decideAccessRequest(env,{email:coordinator,admin:true},other.id,'deny'),true);
   assert.equal(await decideAccessRequest(env,{email:coordinator,admin:true},other.id,'approve'),false);
   assert.equal(await accessRequestApproved(env,second),false);
+  const denial=(await db.prepare('SELECT decided_at FROM access_requests WHERE id=?').bind(other.id).first()).decided_at;
+  const expiry=denial+90*86400000;
+  const fixtures=[['11111111-1111-1111-1111-111111111111','pending'],['22222222-2222-2222-2222-222222222222','approved'],['33333333-3333-3333-3333-333333333333','denied']];
+  for(const [id,state] of fixtures)await db.prepare('INSERT INTO access_requests(id,email,google_sub,state,created_at,decided_at) VALUES (?,?,?,?,?,?)').bind(id,id+'@example.test',id,state,denial-100*86400000,state==='denied'?denial+1:denial-100*86400000).run();
+  assert.equal(await purgeDeniedAccessRequests({...env,ACCESS_REQUESTS_ENABLED:'false'},{now:expiry}),0);
+  assert.equal(await purgeDeniedAccessRequests(env,{now:expiry-1}),0);
+  assert.equal(await purgeDeniedAccessRequests(env,{now:expiry}),1);
+  assert.equal(await db.prepare('SELECT 1 FROM access_requests WHERE id=?').bind(other.id).first(),null);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM access_requests WHERE state IN ('pending','approved','revoked')").first()).n,3);
+  assert.equal(await purgeDeniedAccessRequests(env,{now:expiry}),0);
+
   assert.equal((await accessQueue(env,'not-a-request')).status,200);
   assert.equal(notices.length,1);
  }finally{globalThis.fetch=original;await mf.dispose()}

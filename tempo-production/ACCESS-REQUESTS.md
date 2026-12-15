@@ -13,3 +13,8 @@ A fila administrativa permanece disponível se o aviso não for entregue. O envi
 
 ## Testes locais
 `TEMPO_D1_DEPS=/caminho/das/dependencias node --test access-requests.miniflare.test.mjs`. O banco é isolado, e as respostas Google e de envio são simuladas. Não equivale a homologação de entrega real.
+
+## Privacidade e retenção
+Página de apresentação pública em `/sobre`, política em `/privacidade` e termos em `/termos`. O rodapé da tela de entrada aponta para as três páginas. Nome e contato da política foram confirmados pelo responsável. Os links não dependem de autenticação e a abertura das páginas não habilita pedidos nem concede acesso.
+
+Pedidos recusados expiram após 90 dias da decisão no banco ativo. O agendamento de produção deve disparar o handler a cada 15 minutos (`*/15 * * * *`); o expurgo só opera com o módulo ligado e a tabela migrada. Manter os modos de notificações institucionais e sincronização Google desligados, conforme a autorização vigente. O teste em D1 verifica o instante do corte, idempotência e preservação de pendentes, aprovados e revogados. Ao restaurar backup, reaplicar a regra de expurgo antes de habilitar a fila restaurada.
