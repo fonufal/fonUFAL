@@ -47,7 +47,7 @@ team=[{"name":"Nome de bolsista fictício com nome completo muito longo","email"
 def run(browser, width, height, admin, role=None):
     v2=role is not None
     scoped_role=role not in ("researcher", "collaborator", None) or (role is None and not admin)
-    test_scope={**scope,"role":role,"min_slots":40 if role=="ic" else 0}
+    test_scope={**scope,"role":None if role=="unclassified" else role,"min_slots":40 if role=="ic" else 0}
     today=datetime.now(timezone(timedelta(hours=-3))).date()
     monday=today-timedelta(days=today.weekday())
     room_days=[{"day":(monday+timedelta(days=i)).isoformat(),"people":[{"name":"Pesquisadora de teste","ranges":[{"start":16,"end":24}]},{"name":"Integrante com nome longo para validar a lista presencial","ranges":[{"start":18,"end":22}]}],"counts":[(int(16<=j<24)+int(18<=j<22)) for j in range(48)],"ownSlots":{"16":"p","17":"p"}} for i in range(7)]
@@ -160,6 +160,21 @@ def run(browser, width, height, admin, role=None):
         if name=="room" and v2: page.locator(".room-days").wait_for()
         if name=="attendance" and v2: page.locator("#attendance-form").wait_for()
         fits(name)
+    if role=="unclassified":
+        tab("week","Minha semana")
+        page.get_by_text("A coordenação precisa definir seu perfil acadêmico. Até lá, você pode salvar um rascunho.",exact=True).wait_for()
+        assert page.get_by_role("button",name="Submissão indisponível",exact=True).is_disabled()
+        save=page.get_by_role("button",name="Salvar rascunho",exact=True)
+        assert save.is_enabled()
+        with page.expect_response(lambda r: "/api/plan?" in r.url and r.request.method=="PUT") as response:
+            save.click()
+        assert response.value.ok
+        page.get_by_text("Salvo.",exact=True).wait_for()
+        assert len(state["posts"])==1 and state["posts"][0][0]=="plan" and state["posts"][0][1]["status"]=="draft"
+        assert not errors,errors
+        print(f"PASS {browser.browser_type.name} {width}x{height} perfil a classificar: grava rascunho sem submeter",flush=True)
+        ctx.close()
+        return
     fits("agenda")
     if v2:
         page.keyboard.press("Tab")
@@ -468,6 +483,7 @@ with sync_playwright() as p:
     # without dropping or duplicating any scenario in the complete matrix.
     for engine in (p.webkit,p.chromium):
         browser=engine.launch()
+        run(browser,390,844,False,"unclassified")
         if engine.name=="webkit":
             run(browser,320,740,False,"ic")
         for width,height in ((320,740),(390,844),(430,932)):
