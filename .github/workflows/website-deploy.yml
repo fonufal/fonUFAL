@@ -6,9 +6,9 @@ on:
       - main
   workflow_dispatch:
   schedule:
-    # Daily rebuild so the "Próximas atividades" section (pulled from the
-    # group's Google Calendar at build time) doesn't go stale between pushes.
-    - cron: '0 9 * * *'
+    # Hourly refresh of the public calendar feed; avoid the top of the hour.
+    # After a cancellation, dispatch this workflow manually for prompt refresh.
+    - cron: '17 * * * *'
 
 permissions:
   contents: read
