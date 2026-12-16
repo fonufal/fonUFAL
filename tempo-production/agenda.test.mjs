@@ -25,7 +25,7 @@ test('Intervalos de reservas',()=>{
 });
 function db(modern=false){
  const sql=new DatabaseSync(':memory:');
- for(const name of ['0001_initial.sql','0004_agenda.sql','0005_group.sql',...(modern?['0006_profiles_room.sql','0007_meetings.sql','0008_resources.sql','0009_single_presentation.sql','0010_integrity.sql','0011_stipends.sql','0012_calendar_sync.sql','0013_attendance_correction.sql']:[])])sql.exec(readFileSync(new URL('./migrations/'+name,import.meta.url),'utf8'));
+ for(const name of ['0001_initial.sql','0002_notification_outbox.sql','0004_agenda.sql','0005_group.sql',...(modern?['0006_profiles_room.sql','0007_meetings.sql','0008_resources.sql','0009_single_presentation.sql','0010_integrity.sql','0011_stipends.sql','0012_calendar_sync.sql','0013_attendance_correction.sql','0019_planning_provenance.sql']:[])])sql.exec(readFileSync(new URL('./migrations/'+name,import.meta.url),'utf8'));
  const wrap=(q,args=[])=>({bind:(...a)=>wrap(q,a),first:async()=>sql.prepare(q).get(...args)||null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args)});
  sql.exec("INSERT INTO accounts(email,name) VALUES ('a@example.org','Pessoa A'),('b@example.org','Pessoa B'),('c@example.org','Coordenação')");
  return {sql,prepare:q=>wrap(q),batch:async a=>{for(const x of a)await x.run()}};

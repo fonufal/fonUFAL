@@ -47,7 +47,7 @@ team=[{"name":"Nome de bolsista fictício com nome completo muito longo","email"
 def run(browser, width, height, admin, role=None):
     v2=role is not None
     scoped_role=role not in ("researcher", "collaborator", None) or (role is None and not admin)
-    test_scope={**scope,"role":role,"min_slots":40 if role=="ic" else 0}
+    test_scope={**scope,"role":None if role=="unclassified" else role,"min_slots":40 if role=="ic" else 0}
     today=datetime.now(timezone(timedelta(hours=-3))).date()
     monday=today-timedelta(days=today.weekday())
     room_days=[{"day":(monday+timedelta(days=i)).isoformat(),"people":[{"name":"Pesquisadora de teste","ranges":[{"start":16,"end":24}]},{"name":"Integrante com nome longo para validar a lista presencial","ranges":[{"start":18,"end":22}]}],"counts":[(int(16<=j<24)+int(18<=j<22)) for j in range(48)],"ownSlots":{"16":"p","17":"p"}} for i in range(7)]
@@ -84,7 +84,9 @@ def run(browser, width, height, admin, role=None):
                         state["talks"].append({**t,"meeting_id":b["to"],"outcome":"scheduled"})
                         break
             if path=="plan":
-                state["plan"]={**state["plan"],"slots":b["slots"],"status":b["status"],"version":2}
+                state["plan"]={**state["plan"],"slots":b["slots"],"status":"approved" if b["status"]=="confirmed" else b["status"],"version":b["version"]+1,"updated":"2026-12-16 12:34:00","version_source":"self_confirmed" if b["status"]=="confirmed" else None}
+                if b["status"]=="confirmed":
+                    state["plan"].update(active_slots=b["slots"],active_source="self_confirmed",active_at="2026-12-16 12:34:00")
             if path=="calendar/room-weekly": state["weekly"]=b["slots"]
             if path=="calendar/room-day": state["overrides"][b["day"]]=b.get("slots",{})
             if path=="calendar/attendance" and method=="POST": state["attendance"].append({"id":"a","start_min":b["start"],"end_min":b["end"],"mine":1,"name":"Pessoa Teste"})
@@ -113,6 +115,7 @@ def run(browser, width, height, admin, role=None):
                 "loans":{"catalog":[{"id":"test-item","category":"Áudio","name":"Tascam DR-40 (teste)","unit":"LF-TESTE","enabled":1,"note":""}],"records":state.get("loans",[]),"terms":{"version":"2026-12-v1","body":"Termo fictício"},"manage":admin,"today":today.isoformat()},
                 "calendar/report":{"semester":"2026.2","group":admin,"project":None,"talks":[],"activities":[],"planning":[],"attendance":[],"counts":{"presentations":0,"activities":0,"attendanceMinutes":0}}
             }.get(path,{"error":"unknown"})
+        if path=="plan" and method=="PUT": value.update(updated=state["plan"]["updated"],version=state["plan"]["version"])
         route.fulfill(status=200,content_type="application/json",body=json.dumps(value))
     page.route("**/api/**",api)
     audit=bool(AUDIT_DEPS and v2 and width in (390,1280) and role in ("researcher","admin","ic"))
@@ -131,14 +134,14 @@ def run(browser, width, height, admin, role=None):
         size=page.evaluate("({view:document.documentElement.clientWidth,doc:document.documentElement.scrollWidth})")
         if size["doc"]>size["view"]+1:
             page.screenshot(path=str(EVIDENCE/(f"FAIL-{browser.browser_type.name}-{width}-{role}-{name}.png")),full_page=True)
-            print(page.evaluate("""() => [...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:e.getBoundingClientRect().right})).filter(e=>e.right>innerWidth+1).slice(0,25)"""),flush=True)
+            print(page.evaluate("""() => [...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:e.getBoundingClientRect().right})).filter(e=>e.right>document.documentElement.clientWidth+1).slice(0,25)"""),flush=True)
         assert size["doc"]<=size["view"]+1,(name,width,size)
         assert not errors,(name,width,errors)
         if not mobile: return
         nav=page.evaluate("""() => [...document.querySelectorAll('#nav > *')].filter(e=>e.getClientRects().length).map(e=>({l:e.getBoundingClientRect().left,r:e.getBoundingClientRect().right,t:e.getBoundingClientRect().top,b:e.getBoundingClientRect().bottom}))""")
         assert all(nav[i]["b"]<=nav[i+1]["t"]+1 or nav[i]["r"]<=nav[i+1]["l"]+1 for i in range(len(nav)-1)),(name,width,nav)
         assert all(x["l"]>=-1 and x["r"]<=width+1 for x in nav),(name,width,nav)
-    def tab(name,heading):
+    def tab(name,heading,check_layout=True):
         b=page.locator(f'#nav [data-tab="{name}"], #subnav [data-tab="{name}"]').first
         if b.is_visible(): b.click()
         elif v2 and page.locator("#mobile-more").is_visible() and page.locator(f'#mobile-menu [data-tab="{name}"]').count():
@@ -159,7 +162,27 @@ def run(browser, width, height, admin, role=None):
         page.locator("h1").filter(has_text=heading).wait_for()
         if name=="room" and v2: page.locator(".room-days").wait_for()
         if name=="attendance" and v2: page.locator("#attendance-form").wait_for()
-        fits(name)
+        if check_layout: fits(name)
+    if role=="unclassified":
+        tab("week","Minha semana",check_layout=False)
+        page.get_by_text("Sem carga mínima ou homologação.",exact=True).wait_for()
+        save=page.get_by_role("button",name="Salvar rascunho",exact=True)
+        confirm=page.get_by_role("button",name="Confirmar planejamento",exact=True)
+        assert save.is_enabled() and confirm.is_enabled()
+        with page.expect_response(lambda r: "/api/plan?" in r.url and r.request.method=="PUT") as saved:
+            save.click()
+        assert saved.value.ok
+        page.locator("#toast").filter(has_text="Rascunho salvo em").wait_for()
+        page.on("dialog",lambda d:d.accept())
+        with page.expect_response(lambda r: "/api/plan?" in r.url and r.request.method=="PUT") as published:
+            confirm.click()
+        assert published.value.ok
+        page.locator("#toast").filter(has_text="Planejamento confirmado em").wait_for()
+        assert [b["status"] for path,b in state["posts"] if path=="plan"]==["draft","confirmed"]
+        assert not errors,errors
+        print(f"PASS {browser.browser_type.name} {width}x{height} vínculo vigente sem perfil: rascunho e confirmação",flush=True)
+        ctx.close()
+        return
     fits("agenda")
     if v2:
         page.keyboard.press("Tab")
@@ -468,6 +491,10 @@ with sync_playwright() as p:
     # without dropping or duplicating any scenario in the complete matrix.
     for engine in (p.webkit,p.chromium):
         browser=engine.launch()
+        run(browser,390,844,False,"unclassified")
+        if os.environ.get("TEMPO_PLAN_SMOKE_ONLY")=="1":
+            browser.close()
+            continue
         if engine.name=="webkit":
             run(browser,320,740,False,"ic")
         for width,height in ((320,740),(390,844),(430,932)):
