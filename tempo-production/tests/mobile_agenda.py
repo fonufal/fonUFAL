@@ -43,11 +43,12 @@ talk={"meeting_id":"m","title":"Apresentação fictícia: análise experimental"
 slots={"0-"+str(t):"p" for t in range(14,44)}
 slots.update({"1-"+str(t):"r" for t in range(14,24)})
 plan={"slots":slots,"active_slots":slots,"status":"approved","version":1,"note":"","updated":"2026-12-14 10:00:00"}
-team=[{"name":"Nome de bolsista fictício com nome completo muito longo","email":"test@example.org","slots":slots,"active_slots":slots,"status":"submitted","version":2}]
+team=[{"name":"Nome de bolsista fictício com nome completo muito longo","email":"test@example.org","slots":slots,"active_slots":slots,"status":"submitted","version":2,"role":"ic"}]
 def run(browser, width, height, admin, role=None):
     v2=role is not None
     scoped_role=role not in ("researcher", "collaborator", None) or (role is None and not admin)
     test_scope={**scope,"role":None if role=="unclassified" else role,"min_slots":40 if role=="ic" else 0}
+    if role=="unclassified": test_scope["project"]="Narrativas (teste)"
     today=datetime.now(timezone(timedelta(hours=-3))).date()
     monday=today-timedelta(days=today.weekday())
     room_days=[{"day":(monday+timedelta(days=i)).isoformat(),"people":[{"name":"Pesquisadora de teste","ranges":[{"start":16,"end":24}]},{"name":"Integrante com nome longo para validar a lista presencial","ranges":[{"start":18,"end":22}]}],"counts":[(int(16<=j<24)+int(18<=j<22)) for j in range(48)],"ownSlots":{"16":"p","17":"p"}} for i in range(7)]
@@ -141,7 +142,7 @@ def run(browser, width, height, admin, role=None):
         nav=page.evaluate("""() => [...document.querySelectorAll('#nav > *')].filter(e=>e.getClientRects().length).map(e=>({l:e.getBoundingClientRect().left,r:e.getBoundingClientRect().right,t:e.getBoundingClientRect().top,b:e.getBoundingClientRect().bottom}))""")
         assert all(nav[i]["b"]<=nav[i+1]["t"]+1 or nav[i]["r"]<=nav[i+1]["l"]+1 for i in range(len(nav)-1)),(name,width,nav)
         assert all(x["l"]>=-1 and x["r"]<=width+1 for x in nav),(name,width,nav)
-    def tab(name,heading,check_layout=True):
+    def tab(name,heading):
         b=page.locator(f'#nav [data-tab="{name}"], #subnav [data-tab="{name}"]').first
         if b.is_visible(): b.click()
         elif v2 and page.locator("#mobile-more").is_visible() and page.locator(f'#mobile-menu [data-tab="{name}"]').count():
@@ -162,9 +163,9 @@ def run(browser, width, height, admin, role=None):
         page.locator("h1").filter(has_text=heading).wait_for()
         if name=="room" and v2: page.locator(".room-days").wait_for()
         if name=="attendance" and v2: page.locator("#attendance-form").wait_for()
-        if check_layout: fits(name)
+        fits(name)
     if role=="unclassified":
-        tab("week","Minha semana",check_layout=False)
+        tab("week","Minha semana")
         page.get_by_text("Sem carga mínima ou homologação.",exact=True).wait_for()
         save=page.get_by_role("button",name="Salvar rascunho",exact=True)
         confirm=page.get_by_role("button",name="Confirmar planejamento",exact=True)
