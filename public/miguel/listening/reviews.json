@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "rem-murmur-1983",
+      "kind": "album",
+      "artist": "R.E.M.",
+      "album": "Murmur",
+      "year": 1983,
+      "rating": 5,
+      "reviewPt": "Gosto bastante do R.E.M., especialmente do vocalista, que sempre me pareceu muito interessante. *Murmur*, entretanto, não é um álbum de que eu goste particularmente, nem que me desperte vontade de ouvir com atenção.\n\nQuase nenhuma das canções me é familiar ou chama minha atenção. Reconheço a qualidade de algumas delas, mas não encontro nesse repertório algo com que me identifique. São músicas que não conversam comigo e, por isso, dificilmente voltarei a ouvir o disco.",
+      "reviewEn": "I like R.E.M. quite a lot, especially the lead singer, whom I've always found very interesting. *Murmur*, however, is not an album I'm particularly fond of, nor one that makes me want to listen closely.\n\nAlmost none of the songs are familiar to me or catch my attention. I recognise the quality of some of them, but I find little in this repertoire that I can identify with. These songs don't speak to me, and I doubt I'll return to the album.",
+      "reviewedOn": "2026-12-19"
+    },
+    {
       "id": "nick-cave-the-bad-seeds-murder-ballads-1996",
       "kind": "album",
       "artist": "Nick Cave & The Bad Seeds",
