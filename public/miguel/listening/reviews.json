@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "penguin-cafe-orchestra-music-from-the-penguin-cafe-1976",
+      "kind": "album",
+      "artist": "Penguin Cafe Orchestra",
+      "album": "Music from the Penguin Cafe",
+      "year": 1976,
+      "rating": 8,
+      "reviewPt": "*Music from the Penguin Cafe* é um disco experimental bastante interessante, com uma musicalidade agradável, variada e eclética. Conheço muito pouco a Penguin Cafe Orchestra e esta foi minha primeira experiência com o álbum, mas gostei bastante do que ouvi. É possível, inclusive, que eu explore outros trabalhos do grupo.\n\nAs composições são bem realizadas e a produção é de ótima qualidade. Apesar do caráter experimental, a audição está longe de ser desagradável. Pelo contrário, é um disco curioso, com uma proposta musical interessante e que vale a pena conhecer.",
+      "reviewEn": "*Music from the Penguin Cafe* is a very interesting experimental album, with a pleasant, varied and eclectic sound. I know very little about Penguin Cafe Orchestra, and this was my first encounter with the album, but I very much enjoyed what I heard. I may even explore other recordings by the group.\n\nThe compositions are well executed, and the production is of excellent quality. Despite its experimental nature, the album is far from unpleasant to listen to. On the contrary, it's an intriguing record, with an interesting musical approach, and one well worth discovering.",
+      "reviewedOn": "2026-12-19"
+    },
+    {
       "id": "the-band-music-from-big-pink-1968",
       "kind": "album",
       "artist": "The Band",
