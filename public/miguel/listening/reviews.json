@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "depeche-mode-music-for-the-masses-1987",
+      "kind": "album",
+      "artist": "Depeche Mode",
+      "album": "Music for the Masses",
+      "year": 1987,
+      "rating": 6,
+      "reviewPt": "Depeche Mode é uma das bandas mais importantes dos anos 1980, embora eu nunca tenha acompanhado muito sua carreira, nem na adolescência nem depois. Conhecia alguns de seus grandes sucessos, mas minha familiaridade com o grupo se limitava basicamente a isso.\n\n*Music for the Masses* tem aquela sonoridade bastante característica e facilmente reconhecível da banda. Há nele uma canção de que gosto particularmente e que me traz muitas lembranças da adolescência, quando era frequentemente tocada nas baladas que eu costumava frequentar.\n\nÉ um álbum que vale a pena ouvir, tanto pelas recordações que desperta quanto pelo reconhecimento das qualidades musicais do grupo. Entretanto, não é um disco que me desperte grande interesse para voltar a ouvi-lo com frequência.",
+      "reviewEn": "Depeche Mode is one of the most important bands of the 1980s, although I never followed their career very closely, either as a teenager or later on. I knew some of their biggest hits, but that was essentially the extent of my familiarity with the group.\n\n*Music for the Masses* has the band's distinctive, instantly recognisable sound. It includes one song that I particularly like and that brings back many memories of my teenage years, when it was frequently played at the clubs I used to go to.\n\nIt's an album worth listening to, both for the memories it brings back and in recognition of the band's musical qualities. Nevertheless, it's not a record I feel particularly inclined to return to frequently.",
+      "reviewedOn": "2026-12-19"
+    },
+    {
       "id": "the-prodigy-music-for-the-jilted-generation-1994",
       "kind": "album",
       "artist": "The Prodigy",
