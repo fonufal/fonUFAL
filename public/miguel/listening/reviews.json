@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "madonna-music-2000",
+      "kind": "album",
+      "artist": "Madonna",
+      "album": "Music",
+      "year": 2000,
+      "rating": 8,
+      "reviewPt": "Possivelmente meu álbum favorito de Madonna e um dos poucos que tenho em minha coleção. Nunca fui um grande admirador da cantora, sobretudo de sua primeira fase, cuja produção me parece bastante datada.\n\n*Music*, entretanto, é um álbum que considero particularmente interessante. Apesar de já ter mais de duas décadas, sua sonoridade continua atual. É um disco que envelheceu muito bem, com uma musicalidade interessante, uma certa irreverência e um caráter divertido que torna sua audição bastante agradável.\n\nGosto especialmente da faixa de abertura, “Music”, que me faz lembrar da versão de Adriana Calcanhotto, de que também gosto muito.",
+      "reviewEn": "Possibly my favourite Madonna album, and one of the few I have in my collection. I've never been a great admirer of the singer, particularly her early work, which now strikes me as rather dated.\n\n*Music*, however, is an album I find particularly interesting. Despite being more than two decades old, it still sounds contemporary. It has aged remarkably well, with an appealing musicality, a certain irreverence and a playful quality that makes it very enjoyable to listen to.\n\nI particularly like the opening track, “Music”, which reminds me of Adriana Calcanhotto's version, which I'm also very fond of.",
+      "reviewedOn": "2026-12-19"
+    },
+    {
       "id": "rem-murmur-1983",
       "kind": "album",
       "artist": "R.E.M.",
