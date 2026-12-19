@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "the-prodigy-music-for-the-jilted-generation-1994",
+      "kind": "album",
+      "artist": "The Prodigy",
+      "album": "Music for the Jilted Generation",
+      "year": 1994,
+      "rating": 4,
+      "reviewPt": "Reconheço a qualidade do The Prodigy, de seus músicos e de algumas das composições deste álbum. Entretanto, considero *Music for the Jilted Generation* um disco excessivamente longo, cansativo e bastante repetitivo.\n\nDevo reconhecer que não tenho grande afinidade com esse estilo musical, o que certamente influencia minha avaliação. Ainda assim, apesar de seus méritos, é um álbum que não me desperta interesse suficiente para voltar a ouvi-lo ou mantê-lo em minha biblioteca.",
+      "reviewEn": "I recognise the quality of The Prodigy, its musicians and some of the compositions on this album. Nevertheless, I find *Music for the Jilted Generation* excessively long, tiring and rather repetitive.\n\nI must acknowledge that I have little affinity with this style of music, which certainly influences my assessment. Even so, despite its merits, the album does not interest me enough to make me want to listen to it again or keep it in my music library.",
+      "reviewedOn": "2026-12-19"
+    },
+    {
       "id": "madonna-music-2000",
       "kind": "album",
       "artist": "Madonna",
