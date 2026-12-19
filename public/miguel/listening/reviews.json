@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "the-band-music-from-big-pink-1968",
+      "kind": "album",
+      "artist": "The Band",
+      "album": "Music from Big Pink",
+      "year": 1968,
+      "rating": 6,
+      "reviewPt": "*Music from Big Pink* é um clássico que reúne algumas canções bastante conhecidas, com uma sonoridade que transita entre o country e o soul. Embora reconheça a qualidade de algumas composições, prefiro as interpretações que conheço de outros artistas às gravações presentes neste álbum, que talvez sejam as originais.\n\nOutro aspecto que me incomodou foi a duração do disco, especialmente pela presença de diferentes tomadas e versões alternativas das mesmas músicas. É um trabalho que tem seus méritos e algumas canções interessantes, mas que, pessoalmente, não me desperta vontade de voltar a ouvir.",
+      "reviewEn": "*Music from Big Pink* is a classic album featuring several well-known songs, with a sound that moves between country and soul. Although I recognise the quality of some of the compositions, I prefer the interpretations I know by other artists to the recordings on this album, which may be the originals.\n\nAnother aspect I found rather tiresome was the album's length, particularly the inclusion of different takes and alternative versions of the same songs. It's a record with its merits and some interesting tracks, but personally, it's not one I feel inclined to listen to again.",
+      "reviewedOn": "2026-12-19"
+    },
+    {
       "id": "depeche-mode-music-for-the-masses-1987",
       "kind": "album",
       "artist": "Depeche Mode",
