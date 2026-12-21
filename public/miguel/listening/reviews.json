@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "moreno-2-music-typewriter-2001",
+      "kind": "album",
+      "artist": "Moreno + 2",
+      "album": "Music Typewriter",
+      "year": 2001,
+      "rating": 9,
+      "reviewPt": "Acho que *Music Typewriter* foi o primeiro álbum de Moreno Veloso que conheci, possivelmente ainda na época de seu lançamento. Lembro que fiquei bastante entusiasmado com o disco desde a primeira audição, e esse entusiasmo permanece. Gosto particularmente da musicalidade descontraída, quase *laid-back*, e das canções, que têm um apelo pop sem perder a originalidade.\n\nÉ um álbum que surpreende pela musicalidade, pelo lirismo, pelos vocais e pelo frescor de sua proposta. Também me parece uma exceção àquilo que observo com frequência entre os filhos de grandes nomes da música, que nem sempre conseguem produzir trabalhos de interesse próprio, para além da notoriedade herdada. Moreno Veloso, neste disco, consegue justamente isso: um trabalho com personalidade e qualidades musicais que se sustentam por si mesmas.",
+      "reviewEn": "I think *Music Typewriter* was the first Moreno Veloso album I came across, possibly around the time of its release. I remember being quite enthusiastic about it from the very first listen, and that enthusiasm has stayed with me. I'm particularly fond of its relaxed, almost laid-back musicality and its songs, which have a pop appeal without sacrificing their originality.\n\nIt's an album that surprises with its musicality, lyricism, vocals, and the freshness of its approach. It also strikes me as an exception to something I've often noticed among the children of major figures in music, who don't always manage to produce work of genuine interest beyond their inherited recognition. With this album, Moreno Veloso achieves precisely that: a record with a personality and musical qualities that stand entirely on their own.",
+      "reviewedOn": "2026-12-21"
+    },
+    {
       "id": "songhoy-blues-music-in-exile-2015",
       "kind": "album",
       "artist": "Songhoy Blues",
