@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "boards-of-canada-music-has-the-right-to-children-1998",
+      "kind": "album",
+      "artist": "Boards of Canada",
+      "album": "Music Has the Right to Children",
+      "year": 1998,
+      "rating": 8,
+      "reviewPt": "*Music Has the Right to Children* é um disco musicalmente muito interessante, com uma atmosfera um tanto inquietante, quase fantasmagórica, criada sobretudo pela presença recorrente de vozes infantis. Ao mesmo tempo, é um álbum bastante agradável de ouvir e um excelente exemplo da musicalidade do Boards of Canada. Gosto particularmente de *Aquarius*, com sua referência a *Age of Aquarius*, mas as primeiras faixas também são muito boas. Um disco que definitivamente vale a pena ouvir.",
+      "reviewEn": "*Music Has the Right to Children* is a musically fascinating album, with a somewhat unsettling, almost ghostly atmosphere created mainly by the recurring presence of children's voices. At the same time, it's a very enjoyable listen and an excellent example of Boards of Canada's musicality. I'm particularly fond of *Aquarius*, with its reference to *Age of Aquarius*, but the opening tracks are also very good. Definitely an album worth listening to.",
+      "reviewedOn": "2026-12-21"
+    },
+    {
       "id": "penguin-cafe-orchestra-music-from-the-penguin-cafe-1976",
       "kind": "album",
       "artist": "Penguin Cafe Orchestra",
