@@ -2,6 +2,17 @@
   "version": 2,
   "reviews": [
     {
+      "id": "songhoy-blues-music-in-exile-2015",
+      "kind": "album",
+      "artist": "Songhoy Blues",
+      "album": "Music in Exile",
+      "year": 2015,
+      "rating": 9,
+      "reviewPt": "*Music in Exile* foi uma surpresa extraordinariamente agradável. Eu não conhecia o Songhoy Blues e esta foi minha primeira experiência com um álbum da banda. Fiquei absolutamente fascinado pela musicalidade, pelos vocais e pela sonoridade de uma língua que raramente tenho a oportunidade de ouvir.\n\nAs primeiras canções são particularmente empolgantes, com uma energia contagiante que dá vontade de levantar, dançar, ser feliz e tomar uma cachaça. É um daqueles discos que parecem feitos para acompanhar momentos de pura alegria.",
+      "reviewEn": "*Music in Exile* was an extraordinarily pleasant surprise. I wasn't familiar with Songhoy Blues, and this was my first experience of one of their albums. I was absolutely fascinated by the musicality, the vocals, and the sound of a language I rarely have the opportunity to hear.\n\nThe opening tracks are particularly exciting, with a contagious energy that makes you want to get up, dance, be happy, and have a glass of cachaça. It's one of those albums that seem made for moments of pure joy.",
+      "reviewedOn": "2026-12-21"
+    },
+    {
       "id": "boards-of-canada-music-has-the-right-to-children-1998",
       "kind": "album",
       "artist": "Boards of Canada",
