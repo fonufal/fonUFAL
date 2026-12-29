@@ -169,7 +169,7 @@
 
   function mountFields(){
   const newField=(parent,seed,cls,prepend=false)=>{const el=document.createElement('div');el.className='field '+cls;el.dataset.seed=seed;prepend?parent.prepend(el):parent.append(el);};
-  document.querySelectorAll('.personal-entry').forEach((entry,i)=>{const svg=entry.querySelector('svg');if(svg){svg.remove();newField(entry,140+i,'archive-entry-field');}});
+  document.querySelectorAll('.personal-entry').forEach((entry,i)=>{const svg=entry.querySelector('svg');if(svg){svg.remove();newField(entry,i===3?144:i===4?143:140+i,'archive-entry-field');}});
   const personal=document.querySelector('.personal-main');if(personal)newField(personal,130,'archive-overview-field',true);
   const archive=document.querySelector('[data-archive-field]');if(archive)newField(archive,archive.dataset.archiveField,'archive-page-field',true);
   document.querySelectorAll('.field[data-seed]').forEach(makeField);
