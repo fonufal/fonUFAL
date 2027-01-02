@@ -1,5 +1,22 @@
 [
   {
+    "id": "bel-restaurante-maceio-2027-01-02",
+    "name": "Bel Restaurante",
+    "city": "Maceió, AL",
+    "country": "Brasil",
+    "category": "restaurant",
+    "date": "2027-01-02",
+    "dateType": "visit",
+    "rating": 2,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Bel%20Restaurante%2C%20Av.%20Professor%20Vital%20Barbosa%2C%20635%2C%20Ponta%20Verde%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil",
+    "mapsType": "search",
+    "identity": "identified",
+    "review": {
+      "pt": "Fui almoçar no Bel, uma casa ainda nova, que me parece estar experimentando algumas coisas. O serviço é profissional e simpático, embora relativamente frio. O ambiente é bonito, mas não traz nada de particularmente novo à arquitetura recente de restaurantes desse porte. Provei um drinque autoral, que estava bom, mas nada de especial.\n\nPedimos croquetes de bacalhau de entrada e dividimos dois pratos principais: a Girella, massa recheada de cogumelos, e o polvo com batatas. Os croquetes estavam bons, embora a fritura me tenha deixado a impressão de um leve gosto de óleo já usado. Os dois pratos principais, no entanto, eram absolutamente sem personalidade. A massa me pareceu um pouco crua, o molho de cogumelos parecia uma pasta bastante insípida e o caldo que acompanhava o prato me pareceu desnecessário. O polvo também estava absolutamente sem graça, acompanhado de batatas bastante comuns.\n\nHá ainda duas escolhas que me parecem difíceis de compreender em um restaurante desse porte e dessa faixa de preço: o uso de guardanapos de papel em vez de tecido e, sobretudo, o café Nespresso. Não faz sentido ir a um restaurante relativamente caro para tomar o mesmo café que se pode preparar em casa.\n\nPara os preços que pratica, o Bel entrega uma comida surpreendentemente sem graça e sem personalidade. O custo-benefício, na minha opinião, não compensa.",
+      "en": "I went to Bel for lunch. It is still a new restaurant, and I get the impression that they are still experimenting with a few things. The service is professional and friendly, if somewhat impersonal. The space is attractive, but offers nothing particularly new in terms of the contemporary design of restaurants of this calibre. I tried a signature cocktail, which was good but nothing special.\n\nWe ordered cod croquettes to start and shared two main courses: Girella, a mushroom-filled pasta, and octopus with potatoes. The croquettes were good, although the frying left me with the impression of a slight taste of previously used oil. The two main courses, however, were utterly lacking in character. The pasta seemed slightly undercooked, the mushroom sauce seemed like a rather bland paste, and the broth served with it seemed unnecessary. The octopus was equally uninspiring, accompanied by rather ordinary potatoes.\n\nThere are two other choices I find difficult to understand in a restaurant of this calibre and price range: the use of paper rather than cloth napkins and, above all, Nespresso coffee. I see little point in going to a relatively expensive restaurant to drink the same coffee one can make at home.\n\nFor the prices it charges, Bel serves food that is surprisingly bland and lacking in character. In my opinion, it is not good value for money."
+    }
+  },
+  {
     "id": "akuaba",
     "name": "Akuaba",
     "city": "Maceió, AL",
